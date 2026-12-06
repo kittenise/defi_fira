@@ -15,7 +15,7 @@ export const TopBar: React.FC<TopBarProps> = ({ onPrint }) => {
           Mon Carnet de Grammaire
         </a>
 
-        <nav aria-label="Workbook sections" className="hidden md:flex items-center gap-6 text-sm font-medium text-[#3A4D60]">
+        <nav aria-label="Workbook sections" className="hidden md:flex items-center gap-5 text-sm font-medium text-[#3A4D60]">
           <a href="#page-1" className="hover:text-[#0D2E92] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
             Dashboard
           </a>
@@ -26,7 +26,10 @@ export const TopBar: React.FC<TopBarProps> = ({ onPrint }) => {
             YSL Entry #2
           </a>
           <a href="#page-10" className="hover:text-[#0D2E92] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-            Drills
+            S1 Drills
+          </a>
+          <a href="#page-16" className="hover:text-[#0D2E92] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
+            YSL Drills
           </a>
           <a href="#page-17" className="hover:text-[#0D2E92] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
             Glossary

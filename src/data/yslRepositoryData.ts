@@ -1,4 +1,11 @@
-import { DiaryRepositoryMeta, DiarySentenceFix, RecurringPattern } from '../types/grammar';
+import {
+  DiaryRepositoryMeta,
+  DiarySentenceFix,
+  RecurringPattern,
+  YslDrillItem,
+  YslErrorHuntItem,
+  YslWorkedExample,
+} from '../types/grammar';
 
 export const DIARY_REPOSITORY_INDEX: DiaryRepositoryMeta[] = [
   {
@@ -280,3 +287,284 @@ export const YSL_CLEAN_VERSION = [
 
 export const YSL_PAST_BIO_MODEL =
   "Yves Saint Laurent est né à Oran, en Algérie, en 1936. À cette époque, l'Algérie était sous domination française. Même s'il est né dans une famille aisée, il a eu une période difficile à l'école. À 17 ans, il a remporté le troisième prix dans la catégorie robe. En 1955, Christian Dior l'a embauché et il a travaillé pour lui pendant plus de deux ans. Je pense que si je travaille beaucoup comme lui, je pourrai progresser.";
+
+export const YSL_BIO_TENSE_EXAMPLES: YslWorkedExample[] = [
+  {
+    topic: 'Born / Died (être)',
+    wrong: 'Il a né en Algérie / elle est né',
+    right: 'Il est né en Algérie · Elle est née à Oran',
+    why: 'naître uses être (Vandertramp), so the past participle agrees (+e for fem., +s for pl.).',
+  },
+  {
+    topic: 'Finished Event (avoir)',
+    wrong: 'Je regarde la vidéo hier',
+    right: "J'ai regardé la vidéo hier · Il a remporté le prix",
+    why: 'A completed past action uses passé composé: avoir (j\'ai) + -é.',
+  },
+  {
+    topic: 'Background State (imparfait)',
+    wrong: "L'Algérie est en temps difficile en 1954",
+    right: "L'Algérie traversait une période difficile · Il vivait avec Pierre Bergé",
+    why: 'Ongoing scene or era in the past uses imparfait (-ait / -aient).',
+  },
+  {
+    topic: 'No Continuous Form',
+    wrong: 'Quand je suis regarder la vidéo',
+    right: 'En regardant la vidéo · Je suis en train de regarder',
+    why: 'Never put être + infinitive. Use présent, être en train de, or en + -ant.',
+  },
+  {
+    topic: 'Pronoun Before Helper',
+    wrong: 'Christian Dior a embauché il en 1955',
+    right: "Christian Dior l'a embauché en 1955",
+    why: 'Object pronouns (le/la/l\'/les) sit BEFORE the helper verb (a), never after.',
+  },
+  {
+    topic: 'Real Future Si-Clause',
+    wrong: 'Si je travaille, je voudrais réussir',
+    right: 'Si je travaille beaucoup, je pourrai réussir',
+    why: 'si + présent pairs with présent or futur simple (pourrai), never conditionnel.',
+  },
+];
+
+export const YSL_DEEP2_EXAMPLES: YslWorkedExample[] = [
+  {
+    topic: 'Que ("that") vs Si + Repeat que',
+    wrong: "J'apprends (if) il vient d'Algérie et il réussit",
+    right: "J'apprends qu'il vient d'Algérie et qu'il a réussi",
+    why: 'Use que ("that") after apprendre/penser/dire, elide before il (qu\'il), and repeat qu\' after et.',
+  },
+  {
+    topic: 'Place Prepositions & No "en la"',
+    wrong: 'en Paris · en grande famille · en la monde',
+    right: 'à Paris · dans une famille aisée · dans le monde',
+    why: 'Cities take à. En NEVER pairs with an article (la/une/le); inside a place with an article = dans.',
+  },
+  {
+    topic: 'BAGS vs Regular Adjectives',
+    wrong: 'une grande famille (= rich?) · le college prestige',
+    right: 'une famille aisée/riche · une école prestigieuse',
+    why: 'Only BAGS go before the noun (grande famille = noble). Riche/aisée/prestigieuse go AFTER and agree.',
+  },
+  {
+    topic: "C'est vs Il est (Noun vs Adj.)",
+    wrong: 'il est tres genius · il est un homosexuel',
+    right: "c'est un génie · il est génial · il est homosexuel",
+    why: "Use c'est + article + noun (c'est un génie). Use il est + bare adjective or profession/identity.",
+  },
+  {
+    topic: 'Lui ≠ Son / Sa / Ses',
+    wrong: 'en il jeunesse · comme ce lui la',
+    right: 'dans sa jeunesse · ses dessins · comme lui',
+    why: 'Possessives agree with the owned noun (fem. jeunesse → sa). After prepositions/comme, use stress pronoun lui.',
+  },
+  {
+    topic: 'Relatives (Qui / Que / Où / Dont)',
+    wrong: 'le pays que il est né · le prix qui j\'admire',
+    right: "le pays où il est né · le prix que j'admire · la robe dont je parle",
+    why: 'où = place/time; que = direct object (+ new subject); qui = subject (+ verb); dont = of/about which (parler de).',
+  },
+];
+
+export const YSL_RETRY_STEMS: { prompt: string; cue: string }[] = [
+  {
+    prompt: '1. En 1936, Yves Saint Laurent ______ ______ à Oran, ______ Algérie, dans une ______ aisée.',
+    cue: 'être + né · en · famille',
+  },
+  {
+    prompt: '2. À 17 ans, il ______ ______ le troisième prix, et en 1955 Christian Dior ______\'______ embauché.',
+    cue: 'passé composé (remporter · l\'avoir)',
+  },
+  {
+    prompt: '3. À cette époque, le pays ______ (traverser, imparf.) une ______ difficile, mais Yves ______ (créer) sa maison en 1961.',
+    cue: 'imparfait vs passé composé',
+  },
+  {
+    prompt: '4. Je pense ______ ______ je travaille comme lui, je ______ (pouvoir, futur) progresser.',
+    cue: 'que + si · real future',
+  },
+];
+
+export const YSL_DRILL_ITEMS: YslDrillItem[] = [
+  // Category 1: Tenses & No Continuous Form (6)
+  {
+    id: 'yd1',
+    category: 'tenses-no-ing',
+    prompt: "Hier, j'________ ________ (regarder) une vidéo sur Yves Saint Laurent.",
+    hint: 'Completed past event: helper avoir + -é.',
+    answer: 'ai regardé',
+    explanation: "Finished past event uses passé composé: j'ai regardé (never je regarde for a finished past action).",
+  },
+  {
+    id: 'yd2',
+    category: 'tenses-no-ing',
+    prompt: "J'apprends beaucoup de choses ________ ________ (while watching) cette vidéo.",
+    hint: 'NO "je suis regarder"! Same subject → gérondif (en + -ant).',
+    answer: 'en regardant',
+    explanation: 'French has no "être + infinitive". Same subject "while watching" = en regardant.',
+  },
+  {
+    id: 'yd3',
+    category: 'tenses-no-ing',
+    prompt: 'En 1936, Yves Saint Laurent ________ ________ (naître) à Oran.',
+    hint: 'naître is a Dr & Mrs Vandertramp verb (uses être!).',
+    answer: 'est né',
+    explanation: 'Naître takes être in passé composé: il est né (and elle est née for feminine).',
+  },
+  {
+    id: 'yd4',
+    category: 'tenses-no-ing',
+    prompt: "En 1958, l'Algérie ________ (être, imparfait) en guerre et le pays ________ (traverser, imparfait) une crise.",
+    hint: 'Background era: être → ét- + -ait; nous traversons → -ait.',
+    answer: 'était · traversait',
+    explanation: 'Use imparfait for past states/ongoing background: était (irregular ét- stem) and traversait.',
+  },
+  {
+    id: 'yd5',
+    category: 'tenses-no-ing',
+    prompt: 'Christian Dior ________ ________ (embaucher + him) en 1955 et Yves a travaillé pour lui.',
+    hint: 'COD pronoun le → l\' sits BEFORE the helper verb a.',
+    answer: "l'a embauché",
+    explanation: "Place le/la before the conjugated auxiliary a + vowel elision → l'a embauché.",
+  },
+  {
+    id: 'yd6',
+    category: 'tenses-no-ing',
+    prompt: 'Si je ________ (travailler) beaucoup, je ________ (pouvoir, futur) obtenir le même prix.',
+    hint: 'Real condition: si + présent → futur simple (never conditionnel!).',
+    answer: 'travaille · pourrai',
+    explanation: 'After si + présent (travaille), pair with futur (je pourrai) or présent (je peux), never voudrais.',
+  },
+
+  // Category 2: Que/Si, Elision & Sound-Alikes (6)
+  {
+    id: 'yd7',
+    category: 'que-si-sounds',
+    prompt: "J'apprends ________ il vient d'Algérie et ________ il a gagné des prix.",
+    hint: 'Meaning = "that" (not "if"), and repeat que after et!',
+    answer: "qu' · qu'",
+    explanation: 'Use que ("that") after apprendre/penser/dire, drop -e before il (qu\'il), and repeat qu\' after et.',
+  },
+  {
+    id: 'yd8',
+    category: 'que-si-sounds',
+    prompt: "Je ne ________ pas ________ il est marié, mais ________ elle veut venir, c'est super.",
+    hint: 'savoir before a clause; si + il elides, si + elle NEVER elides!',
+    answer: "sais · s' · si",
+    explanation: "Savoir governs clauses (je ne sais pas). Elide si → s' ONLY before il/ils; write si elle in full.",
+  },
+  {
+    id: 'yd9',
+    category: 'que-si-sounds',
+    prompt: "Cette vidéo parle ________ Yves Saint Laurent et ________ école de couture.",
+    hint: 'Y sounds like a vowel (d\'Yves); école starts with a vowel (l\').',
+    answer: "d' · de l'",
+    explanation: "De + Yves → d'Yves (vowel sound). Une école → de l'école (elide la before école).",
+  },
+  {
+    id: 'yd10',
+    category: 'que-si-sounds',
+    prompt: '________ parents ________ beaucoup d’argent ________ il ________ très jeune.',
+    hint: 'Test avaient/avait/était: his plural, have, and, is.',
+    answer: 'ses · ont · et · est',
+    explanation: 'ses (his pl.) · ont (avaient fits = have) · et (and) · est (était fits = is).',
+  },
+  {
+    id: 'yd11',
+    category: 'que-si-sounds',
+    prompt: 'En Algérie, ils ________ eu du mal ________ vivre dans ________ pays ________ il est né.',
+    hint: 'avaient fits / preposition à / masc. "this" / place "where".',
+    answer: 'ont · à · ce · où',
+    explanation: 'ont (avaient fits) · à (verb prep, avait fails) · ce (+ masc. pays) · où (place = where).',
+  },
+  {
+    id: 'yd12',
+    category: 'que-si-sounds',
+    prompt: '________ vidéo montre ________ dessins, ________ ________ un vrai génie.',
+    hint: 'this (fem.) · his (pl.) · it is + article + noun.',
+    answer: "cette · ses · c'est",
+    explanation: "cette (+ fem. vidéo) · ses (his drawings) · c'est (before un génie).",
+  },
+
+  // Category 3: Prepositions, BAGS, Pronouns & False Friends (6)
+  {
+    id: 'yd13',
+    category: 'preps-traps',
+    prompt: 'Il est né ________ Oran, ________ Algérie, et il a déménagé ________ Paris.',
+    hint: 'City = à; feminine/vowel country = en.',
+    answer: 'à · en · à',
+    explanation: 'Cities always take à (à Oran, à Paris). Feminine/vowel countries take en (en Algérie).',
+  },
+  {
+    id: 'yd14',
+    category: 'preps-traps',
+    prompt: 'Il voyage ________ Maroc et ________ États-Unis, mais il vit ________ une famille aisée.',
+    hint: 'Masc. country / plural country / inside + article.',
+    answer: 'au · aux · dans',
+    explanation: 'Masc. country = au Maroc; plural = aux États-Unis; en NEVER takes an article → dans une famille.',
+  },
+  {
+    id: 'yd15',
+    category: 'preps-traps',
+    prompt: "________ une ________ ________ (wealthy family), il va dans une ________ ________ (prestigious school).",
+    hint: 'aisée and prestigieuse are NOT BAGS adjectives — place them AFTER the noun!',
+    answer: 'dans · famille aisée · école prestigieuse',
+    explanation: 'Non-BAGS adjectives (aisée, riche, prestigieuse) follow the noun and agree in gender/number.',
+  },
+  {
+    id: 'yd16',
+    category: 'preps-traps',
+    prompt: '________ je veux travailler ________ ________ (like him) dans ________ jeunesse.',
+    hint: 'False friend actualité → "actually"; stress pronoun lui; possessive matches fem. jeunesse.',
+    answer: 'en fait · comme lui · sa',
+    explanation: "en fait = actually (actualité = news). After comme use lui. Possessive sa matches fem. jeunesse.",
+  },
+  {
+    id: 'yd17',
+    category: 'preps-traps',
+    prompt: 'Il propose ses dessins ________ Christian Dior pour ________ montrer à tout le monde.',
+    hint: 'proposer qqch à qqn; plural COD pronoun for ses dessins sits BEFORE montrer.',
+    answer: 'à · les',
+    explanation: 'proposer à (COI person). Put plural COD pronoun les directly before the infinitive montrer.',
+  },
+  {
+    id: 'yd18',
+    category: 'preps-traps',
+    prompt: "________ ________ est né riche (despite/even though), ________ ________ un créateur ________ tout le monde admire.",
+    hint: "même s'il + clause; c'est + article + noun; object relative pronoun que.",
+    answer: "même s'il · c'est · que",
+    explanation: "Use même s'il before a full verb clause (malgré + noun only). C'est un créateur que (object relative).",
+  },
+];
+
+export const YSL_ERROR_HUNT_ITEMS: YslErrorHuntItem[] = [
+  {
+    id: 'eh1',
+    flawedSentence: 'Tout alors, je suis regarder le video de Yves et il a beaucoup des robes.',
+    trapsHint: '4 traps: connector, no continuous tense, fem. vidéo + elision, beaucoup de.',
+    correctedSentence: "Alors, j'ai regardé la vidéo d'Yves ; elle présente beaucoup de robes.",
+    why: 'Alors (no tout alors), passé composé (j\'ai regardé), la vidéo d\'Yves, beaucoup de (never des).',
+  },
+  {
+    id: 'eh2',
+    flawedSentence: 'Je ne connais pas si elle est en actualité à college en Paris.',
+    trapsHint: '5 traps: savoir vs connaître, si elle (no elision ok, or s\'il), actualité, collège, en Paris.',
+    correctedSentence: "Je ne sais pas s'il est vraiment dans une école à Paris.",
+    why: 'savoir + si clause; en fait/vraiment (actualité = news); école (collège = middle school); à Paris.',
+  },
+  {
+    id: 'eh3',
+    flawedSentence: 'Il travaille en la monde du mode dans il jeunesse parce que il est tres genius.',
+    trapsHint: '5 traps: en la, du mode, il jeunesse, parce que il, tres genius.',
+    correctedSentence: "Il travaille dans le monde de la mode dans sa jeunesse, parce qu'il est très doué (c'est un génie).",
+    why: 'dans le monde, de la mode (fem.), sa jeunesse, parce qu\'il, très + c\'est un génie.',
+  },
+  {
+    id: 'eh4',
+    flawedSentence: 'Malgré il est nee riche, si je travaille comme son, je voudrais gagner.',
+    trapsHint: '4 traps: malgré + clause, né masc., comme lui (not son), real future after si.',
+    correctedSentence: "Même s'il est né riche, si je travaille comme lui, je pourrai gagner.",
+    why: "même s'il + clause, il est né (masc.), comme lui (stress pronoun), si + présent → futur (pourrai).",
+  },
+];
+

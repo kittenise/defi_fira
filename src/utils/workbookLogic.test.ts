@@ -19,7 +19,13 @@ import {
   YSL_GLOSSARY_OTHER,
 } from '../data/glossaryData';
 import { DIARY_SENTENCES, DRILL_ITEMS } from '../data/grammarData';
-import { YSL_SENTENCES } from '../data/yslRepositoryData';
+import {
+  YSL_BIO_TENSE_EXAMPLES,
+  YSL_DEEP2_EXAMPLES,
+  YSL_DRILL_ITEMS,
+  YSL_ERROR_HUNT_ITEMS,
+  YSL_SENTENCES,
+} from '../data/yslRepositoryData';
 import { CustomDiaryEntry } from '../types/grammar';
 
 test('calculateReviewCompletion computes counts and percentages accurately', () => {
@@ -41,11 +47,19 @@ test('calculateReviewCompletion computes counts and percentages accurately', () 
   );
 });
 
-test('filterDrillsByCategory filters correctly', () => {
+test('filterDrillsByCategory filters Session 1 and Session 2 YSL drills correctly', () => {
   assert.equal(filterDrillsByCategory(DRILL_ITEMS, 'all').length, 22);
   assert.equal(filterDrillsByCategory(DRILL_ITEMS, 'verbs-prepositions').length, 8);
   assert.equal(filterDrillsByCategory(DRILL_ITEMS, 'cod-coi-noun').length, 8);
   assert.equal(filterDrillsByCategory(DRILL_ITEMS, 'advanced-structures').length, 6);
+
+  assert.equal(YSL_BIO_TENSE_EXAMPLES.length, 6);
+  assert.equal(YSL_DEEP2_EXAMPLES.length, 6);
+  assert.equal(YSL_ERROR_HUNT_ITEMS.length, 4);
+  assert.equal(filterDrillsByCategory(YSL_DRILL_ITEMS, 'all').length, 18);
+  assert.equal(filterDrillsByCategory(YSL_DRILL_ITEMS, 'tenses-no-ing').length, 6);
+  assert.equal(filterDrillsByCategory(YSL_DRILL_ITEMS, 'que-si-sounds').length, 6);
+  assert.equal(filterDrillsByCategory(YSL_DRILL_ITEMS, 'preps-traps').length, 6);
 });
 
 test('filterDiarySentences finds relevant sentences in Entry #1 and Entry #2 YSL', () => {
@@ -146,12 +160,16 @@ test('buildStandaloneHtml produces a valid 22-page repository HTML and appends c
   assert.ok(html.includes('le défi (un défi)'));
   assert.ok(html.includes('la production (une production)'));
   assert.ok(html.includes('couramment'));
-  // Entry #2 YSL + Deep Dives + YSL Glossary checks
+  // Entry #2 YSL + Deep Dives + Page 16 YSL Drills + YSL Glossary checks
   assert.ok(html.includes('YVES SAINT LAURENT'));
   assert.ok(html.includes("s'il"));
   assert.ok(html.includes('avait'));
   assert.ok(html.includes('au Maroc'));
   assert.ok(html.includes("c'est un génie"));
+  assert.ok(html.includes('YSL PRACTICE DRILLS, ERROR-HUNT'));
+  assert.ok(html.includes('Worked Grammar Contrasts'));
+  assert.ok(html.includes('Session 1 → Session 2 Progress Check'));
+  assert.ok(html.includes('en regardant'));
   assert.ok(html.includes('aisé / aisée'));
   assert.ok(html.includes('tirer sa révérence'));
   assert.ok(html.includes('prêt-à-porter'));

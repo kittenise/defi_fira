@@ -59,6 +59,32 @@ export interface DrillItem {
   explanation: string;
 }
 
+export type YslDrillCategory = 'tenses-no-ing' | 'que-si-sounds' | 'preps-traps';
+
+export interface YslDrillItem {
+  id: string;
+  category: YslDrillCategory;
+  prompt: string;
+  hint: string;
+  answer: string;
+  explanation: string;
+}
+
+export interface YslWorkedExample {
+  topic: string;
+  wrong: string;
+  right: string;
+  why: string;
+}
+
+export interface YslErrorHuntItem {
+  id: string;
+  flawedSentence: string;
+  trapsHint: string;
+  correctedSentence: string;
+  why: string;
+}
+
 export interface PageMeta {
   id: string;
   number: number;

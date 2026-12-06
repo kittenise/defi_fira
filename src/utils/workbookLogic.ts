@@ -15,10 +15,15 @@ import {
   YSL_GLOSSARY_OTHER,
 } from '../data/glossaryData';
 import {
+  YSL_BIO_TENSE_EXAMPLES,
   YSL_BRACKET_FIXES,
   YSL_CLEAN_VERSION,
+  YSL_DEEP2_EXAMPLES,
+  YSL_DRILL_ITEMS,
+  YSL_ERROR_HUNT_ITEMS,
   YSL_PAST_BIO_MODEL,
   YSL_PATTERNS,
+  YSL_RETRY_STEMS,
   YSL_SENTENCES,
   YSL_TIMELINE_FACTS,
 } from '../data/yslRepositoryData';
@@ -44,10 +49,10 @@ export function calculateReviewCompletion(
   };
 }
 
-export function filterDrillsByCategory(
-  drills: DrillItem[],
-  category: 'all' | DrillItem['category'],
-): DrillItem[] {
+export function filterDrillsByCategory<T extends { category: string }>(
+  drills: T[],
+  category: 'all' | T['category'],
+): T[] {
   if (category === 'all') return drills;
   return drills.filter((item) => item.category === category);
 }
@@ -286,6 +291,63 @@ export function buildStandaloneHtml(customEntries: CustomDiaryEntry[] = []): str
         <td class="right-line" style="margin-top:0;">${escapeHtml(r.model)}</td>
       </tr>`,
   ).join('\n');
+
+  const yslBioExamplesHtml = YSL_BIO_TENSE_EXAMPLES.map(
+    (ex) => `
+      <div class="ysl-ex-card">
+        <div class="ysl-ex-title">${escapeHtml(ex.topic)}</div>
+        <div class="wrong-line"><span class="mark-x">✗</span> ${escapeHtml(ex.wrong)}</div>
+        <div class="right-line" style="margin-top:1px;"><span class="mark-ok">✓</span> ${escapeHtml(ex.right)}</div>
+        <div class="muted" style="font-size:6.5pt;margin-top:1px;">${escapeHtml(ex.why)}</div>
+      </div>`,
+  ).join('\n');
+
+  const yslDeep2ExamplesHtml = YSL_DEEP2_EXAMPLES.map(
+    (ex) => `
+      <div class="ysl-ex-card" style="padding:5px 7px;font-size:7pt;line-height:1.28;">
+        <div class="ysl-ex-title" style="font-size:7.3pt;">${escapeHtml(ex.topic)}</div>
+        <div class="wrong-line"><span class="mark-x">✗</span> ${escapeHtml(ex.wrong)}</div>
+        <div class="right-line" style="margin-top:1px;"><span class="mark-ok">✓</span> ${escapeHtml(ex.right)}</div>
+        <div class="muted" style="font-size:6.6pt;margin-top:2px;">${escapeHtml(ex.why)}</div>
+      </div>`,
+  ).join('\n');
+
+  const yslRetryStemsHtml = YSL_RETRY_STEMS.map(
+    (stem) => `<div>${escapeHtml(stem.prompt)} <span class="muted">[${escapeHtml(stem.cue)}]</span></div>`,
+  ).join('\n');
+
+  const yslDrillsHtml = YSL_DRILL_ITEMS.map(
+    (d, i) => `
+      <div class="ysl-drill-card">
+        <div><strong>#${i + 1}</strong> ${escapeHtml(d.prompt)}</div>
+        <div class="muted" style="font-size:6.3pt;"><em>Tip:</em> ${escapeHtml(d.hint)}</div>
+        <div class="drill-blank" style="height:11px;margin-top:2px;"></div>
+      </div>`,
+  ).join('\n');
+
+  const yslErrorHuntHtml = YSL_ERROR_HUNT_ITEMS.map(
+    (item, i) => `
+      <div class="ysl-hunt-card">
+        <div class="wrong-line"><strong>Fix #${i + 1}:</strong> <span class="mark-x">✗</span> ${escapeHtml(item.flawedSentence)}</div>
+        <div class="muted" style="font-size:6.4pt;">${escapeHtml(item.trapsHint)}</div>
+        <div class="drill-blank" style="height:13px;margin-top:2px;"></div>
+      </div>`,
+  ).join('\n');
+
+  const yslAnswerKeyHtml = [
+    ...YSL_DRILL_ITEMS.map(
+      (d, i) => `
+      <div class="key-item">
+        <strong>#${i + 1}:</strong> <span class="mark-ok">✓</span> <strong>${escapeHtml(d.answer)}</strong> — ${escapeHtml(d.explanation)}
+      </div>`,
+    ),
+    ...YSL_ERROR_HUNT_ITEMS.map(
+      (item, i) => `
+      <div class="key-item" style="grid-column:1 / -1;border-top:1px dashed rgba(132,87,47,0.3);padding-top:2px;">
+        <strong>Rewrite #${i + 1}:</strong> <span class="mark-ok">✓</span> <strong>${escapeHtml(item.correctedSentence)}</strong> — ${escapeHtml(item.why)}
+      </div>`,
+    ),
+  ].join('\n');
 
   const customPagesHtml = customEntries
     .map(
@@ -811,22 +873,22 @@ export function buildStandaloneHtml(customEntries: CustomDiaryEntry[] = []): str
     }
 
     table.ysl-table {
-      font-size: 6.6pt;
-      margin-bottom: 4px;
+      font-size: 6.95pt;
+      margin-bottom: 5px;
     }
 
     table.ysl-table th {
-      padding: 3px 5px;
-      font-size: 7.2pt;
+      padding: 4px 5px;
+      font-size: 7.4pt;
     }
 
     table.ysl-table td {
-      padding: 1.8px 5px;
-      line-height: 1.15;
+      padding: 2.6px 5px;
+      line-height: 1.2;
     }
 
     table.ysl-table .meaning-line {
-      font-size: 6.2pt;
+      font-size: 6.45pt;
       margin-top: 1px;
     }
 
@@ -835,7 +897,7 @@ export function buildStandaloneHtml(customEntries: CustomDiaryEntry[] = []): str
     }
 
     table.ysl-table .fix-list {
-      font-size: 6.1pt;
+      font-size: 6.35pt;
       gap: 1px 6px;
       margin-top: 1px;
     }
@@ -854,6 +916,61 @@ export function buildStandaloneHtml(customEntries: CustomDiaryEntry[] = []): str
     .gtag-v { background: #EEF6FD; color: #0D2E92; }
     .gtag-o { background: #FFF8E6; color: #84572F; }
     .src-tag { font-weight: 700; font-size: 7pt; color: #1E80A0; }
+
+    .ysl-ex-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+
+    .ysl-ex-card {
+      border: 1px solid var(--pool-water);
+      border-radius: 4px;
+      padding: 4px 6px;
+      background: rgba(255, 255, 255, 0.94);
+      font-size: 6.8pt;
+      line-height: 1.24;
+    }
+
+    .ysl-ex-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 700;
+      color: var(--deep-cobalt);
+      margin-bottom: 1px;
+    }
+
+    .ysl-drills-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px 6px;
+      margin-bottom: 5px;
+    }
+
+    .ysl-drill-card {
+      border: 1px solid #CBE2E8;
+      border-radius: 4px;
+      padding: 4px 6px;
+      background: rgba(255, 255, 255, 0.95);
+      font-size: 6.7pt;
+      line-height: 1.22;
+    }
+
+    .ysl-hunt-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5px;
+      margin-bottom: 5px;
+    }
+
+    .ysl-hunt-card {
+      border: 1px solid #F2D6A1;
+      border-radius: 4px;
+      padding: 4px 6px;
+      background: #FFFDF7;
+      font-size: 6.8pt;
+      line-height: 1.22;
+    }
 
     @page {
       size: A4;
@@ -1883,7 +2000,7 @@ export function buildStandaloneHtml(customEntries: CustomDiaryEntry[] = []): str
           <strong>Parse Order:</strong> <span class="mono" style="font-size:7.3pt;">S (who) + V (verb) + COD (quoi/qui, no prep) + COI (à/de + person) + CC (time/place/reason)</span> — e.g. <em>Il propose ses dessins à Christian Dior en 1955.</em>
         </div>
 
-        <table class="glossary-table ysl-table" style="margin-bottom:0;">
+        <table class="glossary-table ysl-table" style="margin-bottom:6px;">
           <thead>
             <tr>
               <th style="width:22px;text-align:center;background:var(--deep-cobalt);">#</th>
@@ -1896,6 +2013,12 @@ export function buildStandaloneHtml(customEntries: CustomDiaryEntry[] = []): str
             ${yslRowsHtml}
           </tbody>
         </table>
+
+        <div class="callout callout-sun" style="margin-bottom:0;padding:5px 8px;font-size:7.3pt;line-height:1.3;">
+          <strong style="color:#84572F;">Session 1 → Session 2 Progress Check:</strong>
+          Big win — your present-tense <em>je</em> endings (<em>je regarde, j'apprends, je travaille</em>) and connectors (<em>car, parce que</em>) improved! Lock in 4 habits on Pages 13–16:
+          <strong>(1)</strong> noun gender (<em>la vidéo, une personne</em>), <strong>(2)</strong> <em>que</em> vs <em>si</em>, <strong>(3)</strong> place prepositions (<em>à Paris, dans le monde</em>), and <strong>(4)</strong> elision &amp; accents (<em>qu'il, s'il, très</em>).
+        </div>
       </div>
       <div class="summary-band">
         <strong class="tag">Summary</strong>
@@ -1903,83 +2026,95 @@ export function buildStandaloneHtml(customEntries: CustomDiaryEntry[] = []): str
       </div>
     </section>
 
-    <!-- PAGE 13: ENTRY #2 CLEAN VERSION, BIO MODEL & 12-FACT TIMELINE -->
-    <section class="page">
+    <!-- PAGE 13: ENTRY #2 CLEAN VERSION, WORKED BIO EXAMPLES & 12-FACT TIMELINE -->
+    <section class="page" style="padding:8mm 10mm 7.5mm;">
       <div class="page-body">
-        <div class="banner bg-turq">
+        <div class="banner bg-turq" style="padding:6px 11px;margin-bottom:6px;">
           <div>
-            <h2>ENTRY #2 · CLEAN VERSION, BIO MODEL &amp; 5-MINUTE RETRY PLAN</h2>
-            <div class="sub">read-aloud clean text · passé composé vs imparfait bio model · video fact-check · 12-fact 1936–2008 timeline</div>
+            <h2 style="font-size:13.5pt;">ENTRY #2 · CLEAN BIO, WORKED TENSE EXAMPLES &amp; 12-FACT TIMELINE</h2>
+            <div class="sub" style="font-size:7.8pt;">read-aloud clean text · passé composé vs imparfait contrasts · video fact-check · 1936–2008 timeline + guided retry stems</div>
           </div>
           <div class="page-num">PAGE 13 / ${totalPages}</div>
         </div>
 
-        <div class="two-col" style="margin-bottom:5px;">
+        <div class="two-col" style="margin-bottom:5px;gap:6px;">
           <div class="panel">
-            <div class="panel-head bg-azure">1. Your Clean Version (Ideas Kept, Grammar Fixed)</div>
-            <div class="panel-body" style="font-size:7.5pt;line-height:1.33;">
-              <p style="margin:0 0 5px;">${escapeHtml(YSL_CLEAN_VERSION[0])}</p>
+            <div class="panel-head bg-azure" style="padding:3.5px 7px;font-size:8.2pt;">1. Your Clean Version (Read Aloud Daily)</div>
+            <div class="panel-body" style="font-size:7.1pt;line-height:1.28;padding:5px 7px;">
+              <p style="margin:0 0 4px;">${escapeHtml(YSL_CLEAN_VERSION[0])}</p>
               <p style="margin:0;">${escapeHtml(YSL_CLEAN_VERSION[1])}</p>
             </div>
           </div>
           <div>
             <div class="panel" style="margin-bottom:5px;">
-              <div class="panel-head bg-ocean">2. Biography Past-Tense Model (Passé Composé + Imparfait)</div>
-              <div class="panel-body" style="font-size:7.5pt;line-height:1.33;">
+              <div class="panel-head bg-ocean" style="padding:3.5px 7px;font-size:8.2pt;">2. Past-Tense Biography Model (Passé Composé + Imparfait)</div>
+              <div class="panel-body" style="font-size:7.1pt;line-height:1.28;padding:5px 7px;">
                 ${escapeHtml(YSL_PAST_BIO_MODEL)}<br/>
-                <strong style="color:#0D2E92;">Choices:</strong> est né, a remporté, l'a embauché, a travaillé = completed (passé composé); était = background (imparfait).
+                <strong style="color:#0D2E92;">Rule check:</strong> est né, a remporté, l'a embauché, a travaillé = finished actions · était = background · l' goes before helper a!
               </div>
             </div>
             <div class="panel">
-              <div class="panel-head bg-saddle">3. Content Fact-Check Against the Video (1936–2008)</div>
-              <div class="panel-body" style="font-size:7.3pt;line-height:1.3;">
-                • <strong>Accurate:</strong> Born in Oran, Algeria (1936) in a <em>famille aisée</em>; won fashion contests; worked for Dior.<br/>
-                • <strong>Corrections:</strong> Left couture school after a few months; sent sketches to <em>Michel de Brunhoff</em> (Vogue) who introduced him to Dior (1955).<br/>
-                • <strong>Pierre Bergé &amp; milestones:</strong> Met 1958, partners in life &amp; work (<em>Il vivait en couple avec Pierre Bergé</em>). Trapèze 1958, fired 1960, YSL house 1961, Smoking 1966.
+              <div class="panel-head bg-saddle" style="padding:3.5px 7px;font-size:8.2pt;">3. Video Content Fact-Check (1936–2008)</div>
+              <div class="panel-body" style="font-size:6.9pt;line-height:1.26;padding:4px 7px;">
+                • <strong>Accurate:</strong> Born in Oran, Algeria (1936) in a <em>famille aisée</em>; won dress contests; worked for Dior.<br/>
+                • <strong>Fact fix:</strong> Left couture school after a few months; sent sketches to <em>Michel de Brunhoff</em> (Vogue) → introduced to Dior (1955).<br/>
+                • <strong>Milestones:</strong> Met Pierre Bergé (1958, partners), Trapèze (1958), fired (1960), YSL house (1961), Smoking (1966).
               </div>
             </div>
           </div>
         </div>
 
-        <h3 class="sec-head" style="margin:4px 0;">4. Your 5-Minute Second Try — 12 Timeline Facts &amp; Model Sentences (1936–2008)</h3>
-        <table class="glossary-table" style="font-size:7.4pt;margin-bottom:0;">
+        <h3 class="sec-head" style="margin:3px 0 4px;font-size:9.3pt;">4. Worked Bio Grammar Examples — Why Each Tense &amp; Pronoun Fits</h3>
+        <div class="ysl-ex-grid">
+          ${yslBioExamplesHtml}
+        </div>
+
+        <h3 class="sec-head" style="margin:3px 0 4px;font-size:9.3pt;">5. 12 Timeline Facts (1936–2008) &amp; Guided 5-Min Retry Stems</h3>
+        <table class="glossary-table" style="font-size:6.8pt;margin-bottom:5px;">
           <thead>
             <tr>
-              <th style="width:56px;text-align:center;">When</th>
-              <th style="width:36%;">Fact from Video</th>
-              <th>Natural French Model Sentence (Passé Composé)</th>
+              <th style="width:52px;text-align:center;padding:2.5px 4px;font-size:7.2pt;">When</th>
+              <th style="width:36%;padding:2.5px 5px;font-size:7.2pt;">Fact from Video</th>
+              <th style="padding:2.5px 5px;font-size:7.2pt;">Natural French Model Sentence (Passé Composé)</th>
             </tr>
           </thead>
           <tbody>
             ${yslTimelineHtml}
           </tbody>
         </table>
+
+        <div class="callout callout-sun" style="margin-bottom:0;padding:5px 8px;font-size:6.9pt;line-height:1.28;">
+          <strong style="color:#84572F;display:block;margin-bottom:2px;">Quick Warm-Up · Complete These 4 Bio Stems Before Your Next 5-Min Rewrite:</strong>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;">
+            ${yslRetryStemsHtml}
+          </div>
+        </div>
       </div>
-      <div class="summary-band">
+      <div class="summary-band" style="margin-top:4px;padding:5px 9px;font-size:8.1pt;">
         <strong class="tag">Summary</strong>
-        <span>Use passé composé for what you did (j'ai regardé) and finished bio events; use imparfait for background states (était).</span>
+        <span>Use passé composé for completed bio events (est né, a remporté, l'a embauché); use imparfait for background (était, traversait).</span>
       </div>
     </section>
 
-    <!-- PAGE 14: ENTRY #2 DEEP DIVE I -->
-    <section class="page">
+    <!-- PAGE 14: ENTRY #2 COMPACT GUIDE I -->
+    <section class="page" style="padding:8mm 10mm 7.5mm;">
       <div class="page-body">
-        <div class="banner bg-ocean">
+        <div class="banner bg-ocean" style="padding:6px 11px;margin-bottom:6px;">
           <div>
-            <h2>ENTRY #2 DEEP DIVE I · 7 PATTERNS, NO CONTINUOUS TENSE &amp; PAST TENSES</h2>
-            <div class="sub">why je suis regarder breaks · passé composé (avoir vs être + Vandertramp) · imparfait · 13 bracket fixes</div>
+            <h2 style="font-size:13.5pt;">ENTRY #2 COMPACT GUIDE I · 7 PATTERNS, NO CONTINUOUS &amp; PAST TENSES</h2>
+            <div class="sub" style="font-size:7.8pt;">why je suis regarder breaks · passé composé (avoir/être + Vandertramp) · imparfait · futur · 13 bracket fixes + worked examples</div>
           </div>
           <div class="page-num">PAGE 14 / ${totalPages}</div>
         </div>
 
-        <h3 class="sec-head" style="margin:4px 0;">Part A · The 7 Patterns Behind All Mistakes in Entry #2 (YSL)</h3>
-        <table class="glossary-table" style="font-size:7.3pt;margin-bottom:6px;">
+        <h3 class="sec-head" style="margin:4px 0 5px;font-size:9.6pt;">Part A · The 7 Recurring Patterns in Entry #2 (YSL)</h3>
+        <table class="glossary-table" style="font-size:7.2pt;margin-bottom:7px;">
           <thead>
             <tr>
-              <th style="width:22px;text-align:center;background:var(--deep-cobalt);">#</th>
-              <th style="width:115px;background:var(--deep-cobalt);">Pattern</th>
-              <th style="width:36%;background:var(--deep-cobalt);">I Wrote → Clean French</th>
-              <th style="background:var(--deep-cobalt);">One-Line Rule</th>
+              <th style="width:20px;text-align:center;background:var(--deep-cobalt);padding:3.5px 4px;font-size:7.5pt;">#</th>
+              <th style="width:118px;background:var(--deep-cobalt);padding:3.5px 5px;font-size:7.5pt;">Pattern</th>
+              <th style="width:38%;background:var(--deep-cobalt);padding:3.5px 5px;font-size:7.5pt;">I Wrote → Clean French</th>
+              <th style="background:var(--deep-cobalt);padding:3.5px 5px;font-size:7.5pt;">One-Line Rule</th>
             </tr>
           </thead>
           <tbody>
@@ -1987,190 +2122,233 @@ export function buildStandaloneHtml(customEntries: CustomDiaryEntry[] = []): str
           </tbody>
         </table>
 
-        <div class="cornell-grid" style="margin-bottom:0;">
-          <div class="cue-col" style="font-size:7.3pt;padding:6px 7px;">
-            <h4>13 Bracket Fixes</h4>
-            ${YSL_BRACKET_FIXES.slice(0, 7).map((b) => `<div class="cue-item" style="margin-bottom:4px;"><strong>${escapeHtml(b.bracket)}</strong>${escapeHtml(b.french)}</div>`).join('')}
-          </div>
-          <div>
-            <div class="panel" style="margin-bottom:6px;">
-              <div class="panel-head bg-sun dark">Rule 1 · NO Continuous Tense (Never « je suis regarder »!)</div>
-              <div class="panel-body" style="font-size:7.4pt;line-height:1.32;">
-                <strong>Rule:</strong> <em>être</em> is NEVER followed by a bare infinitive. Drop English <em>am/is/are/was + -ing</em>!<br/>
-                • <strong>Now/Always:</strong> Présent → <em>Je regarde · Il traverse une période difficile.</em><br/>
-                • <strong>Mid-action right now:</strong> <em>être en train de + inf.</em> → <em>Je suis en train de regarder.</em><br/>
-                • <strong>While/By (same subj.):</strong> <em>en + -ant</em> → <em>en regardant</em>. (Different subj.: <em>pendant que</em>).
+        <div class="two-col" style="margin-bottom:7px;gap:7px;">
+          <div class="panel">
+            <div class="panel-head bg-sun dark" style="padding:4px 7px;font-size:8.4pt;">Part B · Rule 1: NO Continuous Tense (4 Real Fixes)</div>
+            <div class="panel-body" style="font-size:7.3pt;line-height:1.32;padding:6px 8px;">
+              <strong>Rule:</strong> NEVER put <em>être + infinitive</em> (<span class="wrong-line">✗ je suis regarder · il est avoir</span>). Pick one:<br/>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:5px 0;">
+                <div style="background:var(--tint-sun);padding:4.5px;border-radius:4px;border:1px solid rgba(241,168,5,0.45);"><strong>1. Simple Présent:</strong> <em>Je regarde · Il traverse une crise.</em></div>
+                <div style="background:var(--tint-ocean);padding:4.5px;border-radius:4px;border:1px solid rgba(30,128,160,0.45);"><strong>2. Right now:</strong> <em>Je suis <strong>en train de</strong> regarder.</em></div>
+                <div style="background:var(--tint-mint);padding:4.5px;border-radius:4px;border:1px solid var(--breeze-sage);"><strong>3. While (same subj.):</strong> <em>J'apprends <strong>en regardant</strong>.</em></div>
+                <div style="background:var(--tint-cookie);padding:4.5px;border-radius:4px;border:1px solid rgba(132,87,47,0.45);"><strong>4. While (2 subjs / past):</strong> <em>Pendant qu'il créait…</em></div>
+              </div>
+              <div style="border-top:1px dashed #CBE2E8;padding-top:4px;">
+                <span class="wrong-line">✗ quand je suis regarder</span> → <span class="right-line">✓ en regardant la vidéo</span> (same subject)<br/>
+                <span class="wrong-line">✗ l'Algérie est en temp difficile</span> → <span class="right-line">✓ l'Algérie traverse / traversait une période difficile</span>
               </div>
             </div>
-            <div class="panel">
-              <div class="panel-head bg-azure">Rule 2 · Passé Composé (avoir vs être + Vandertramp) &amp; Imparfait</div>
-              <div class="panel-body" style="font-size:7.3pt;line-height:1.32;">
-                <strong>Passé Composé (finished):</strong> helper + participle (-é / -i / -u; irregular: <em>fait, eu, été, pris, appris, mis, vu, pu, voulu, su, venu, né, mort, dit</em>).<br/>
-                <strong>16 Être Verbs (Dr &amp; Mrs Vandertramp) + Reflexives:</strong> Devenir, Revenir, Monter, Rester, Sortir, Venir, Aller, Naître (<em>est né</em>), Descendre, Entrer, Rentrer, Tomber, Retourner, Arriver, Mourir (<em>est mort</em>), Partir, + <em>se tromper</em>. Être agrees with subject (<em>elle est née</em>).<br/>
-                <strong>Imparfait (background/was-ing):</strong> <em>nous</em> form minus -ons + <em>-ais/-ais/-ait/-ions/-iez/-aient</em> (only être = <em>ét- → était</em>).<br/>
-                <strong style="color:#0D2E92;">Remaining brackets:</strong> ${YSL_BRACKET_FIXES.slice(7).map((b) => `${escapeHtml(b.bracket)} → ${escapeHtml(b.french)}`).join(' · ')}
+          </div>
+
+          <div class="panel">
+            <div class="panel-head bg-azure" style="padding:4px 7px;font-size:8.4pt;">Part C · Rule 2: Passé Composé (avoir/être) + Imparfait + Futur</div>
+            <div class="panel-body" style="font-size:7.25pt;line-height:1.32;padding:6px 8px;">
+              <strong>1. Passé Composé (event):</strong> <em>avoir</em> (or <em>être</em>) + past part. (<em>-é, -i, -u; fait, eu, été, pris, appris, mis, vu, pu, su, né, mort</em>).<br/>
+              <strong>2. 16 Être Verbs (Dr &amp; Mrs Vandertramp) + Reflexives:</strong> Devenir, Revenir, Monter, Rester, Sortir, Venir, Aller, <strong>Naître (est né)</strong>, Descendre, Entrer, Rentrer, Tomber, Retourner, Arriver, <strong>Mourir (est mort)</strong>, Partir + <em>se tromper</em>. Agreement: <em>elle est née, ils sont nés, elle s'est trompée</em>.<br/>
+              <strong>3. Imparfait (scene / habit / was-ing):</strong> <em>nous</em> stem + <em>-ais/-ais/-ait/-ions/-iez/-aient</em> (être = <strong>ét-</strong> → <em>était</em>).<br/>
+              <strong>4. Futur Simple:</strong> inf. + <em>-ai/-as/-a/-ons/-ez/-ont</em> (irregs: <em>serai, aurai, pourrai, saurai</em>).
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:0;">
+          <div class="panel-head bg-mint dark" style="padding:4px 7px;font-size:8.4pt;">Part D · Worked Tense Contrasts &amp; All 13 English Bracket Upgrades</div>
+          <div class="panel-body" style="font-size:7.15pt;line-height:1.3;padding:6px 8px;display:grid;grid-template-columns:1fr 1.05fr;gap:8px;">
+            <div style="border-right:1px solid #CBE2E8;padding-right:8px;">
+              <strong style="color:#0D2E92;display:block;margin-bottom:3px;">Worked Tense Examples (Mistake → Natural French):</strong>
+              <div style="margin-bottom:2px;"><span class="wrong-line">✗ Hier je regarde la vidéo.</span> → <span class="right-line">✓ Hier, j'ai regardé la vidéo.</span> (finished = PC)</div>
+              <div style="margin-bottom:2px;"><span class="wrong-line">✗ Il a né en 1936 et a mort en 2008.</span> → <span class="right-line">✓ Il est né en 1936 et est mort en 2008.</span> (être verbs)</div>
+              <div style="margin-bottom:2px;"><span class="wrong-line">✗ En 1958, la mode est stricte.</span> → <span class="right-line">✓ En 1958, la mode était stricte.</span> (era = imparfait)</div>
+              <div style="margin-bottom:2px;"><span class="wrong-line">✗ En 1960, il traverse une crise et est licencié.</span> → <span class="right-line">✓ En 1960, il traversait une crise et a été licencié.</span> (scene vs event)</div>
+              <div style="margin-bottom:2px;"><span class="wrong-line">✗ Si je travaille, je voudrais réussir.</span> → <span class="right-line">✓ Si je travaille, je pourrai réussir.</span> (si + prés. → futur)</div>
+              <div><span class="wrong-line">✗ Je veux travailler pour accomplir progrès.</span> → <span class="right-line">✓ Je veux travailler pour progresser.</span> (pour + inf.)</div>
+            </div>
+            <div>
+              <strong style="color:#0D2E92;display:block;margin-bottom:3px;">All 13 English Brackets Converted to Natural French:</strong>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 6px;">
+                ${YSL_BRACKET_FIXES.map((b) => `<div><strong style="color:#84572F;">${escapeHtml(b.bracket)}:</strong> ${escapeHtml(b.french)}</div>`).join('')}
               </div>
             </div>
           </div>
         </div>
       </div>
-      <div class="summary-band">
+      <div class="summary-band" style="margin-top:4px;padding:5px 9px;font-size:8.1pt;">
         <strong class="tag">Summary</strong>
-        <span>French has NO "am -ing" tense (use présent or en + -ant). Completed = passé composé; background/was-ing = imparfait.</span>
+        <span>French has NO "être + infinitive" (-ing). Completed = passé composé; background/was-ing = imparfait; real future after si = futur simple.</span>
       </div>
     </section>
 
-    <!-- PAGE 15: ENTRY #2 DEEP DIVE II -->
-    <section class="page">
+    <!-- PAGE 15: ENTRY #2 COMPACT GUIDE II -->
+    <section class="page" style="padding:8mm 10mm 7.5mm;">
       <div class="page-body">
-        <div class="banner bg-sun dark-text">
+        <div class="banner bg-sun dark-text" style="padding:6px 11px;margin-bottom:6px;">
           <div>
-            <h2>ENTRY #2 DEEP DIVE II · QUE vs SI, ELISION, SOUND-ALIKES &amp; PREPOSITIONS</h2>
-            <div class="sub">que ('that') vs si ('if/whether') · 3 'if' patterns · apostrophes · avait/avaient tests · place &amp; time map</div>
+            <h2 style="font-size:13.5pt;">ENTRY #2 COMPACT GUIDE II · QUE/SI, SOUNDS, PREPOSITIONS, BAGS &amp; TRAPS</h2>
+            <div class="sub" style="font-size:7.8pt;">que vs si + 3 patterns · elision &amp; 7 sound-alikes · place/time map · BAGS · c'est/il est · false friends · 6 worked contrasts</div>
           </div>
           <div class="page-num">PAGE 15 / ${totalPages}</div>
         </div>
 
-        <div class="two-col" style="margin-bottom:5px;">
+        <div class="two-col" style="margin-bottom:6px;gap:7px;">
           <div class="panel">
-            <div class="panel-head bg-azure">Part A · QUE ('that') vs SI ('if/whether') + 3 'If' Patterns</div>
-            <div class="panel-body" style="font-size:7.3pt;line-height:1.3;">
-              • <strong>Que = "that"</strong> (mandatory after <em>penser/apprendre/savoir/dire</em>; repeat <em>que</em> after <em>et</em>: <em>…et qu'il a réussi</em>).<br/>
-              • <strong>Si = "if/whether"</strong> (<em>Je ne sais pas s'il est…</em>; <em>Je pense que si je travaille…</em>).<br/>
-              <table class="glossary-table" style="font-size:7pt;margin:4px 0;">
-                <thead><tr><th>Type</th><th>Si-Clause</th><th>Result Clause</th></tr></thead>
+            <div class="panel-head bg-azure" style="padding:4px 7px;font-size:8.3pt;">1. QUE ('that') vs SI ('if/whether') + 3 Patterns w/ Examples</div>
+            <div class="panel-body" style="font-size:7.4pt;line-height:1.3;padding:6px 8px;">
+              • <strong>Que = "that"</strong> (mandatory after <em>penser/apprendre/savoir</em>; repeat after <em>et</em>): <span class="right-line">J'apprends qu'il est né à Oran et qu'il a réussi.</span><br/>
+              • <strong>Si = "if/whether"</strong>: <span class="right-line">Je ne sais pas s'il est marié. · Je pense que si je travaille…</span>
+              <table class="glossary-table" style="font-size:7.1pt;margin:5px 0;">
+                <thead><tr><th style="padding:2.5px 5px;font-size:7.3pt;">Type</th><th style="padding:2.5px 5px;font-size:7.3pt;">Pattern</th><th style="padding:2.5px 5px;font-size:7.3pt;">Worked Example</th></tr></thead>
                 <tbody>
-                  <tr><td><strong>Real</strong></td><td>si + présent</td><td>futur / présent (<em>je peux / pourrai</em>)</td></tr>
-                  <tr><td><strong>Imagined</strong></td><td>si + imparfait</td><td>conditionnel (<em>je voudrais / pourrais</em>)</td></tr>
-                  <tr><td><strong>Past</strong></td><td>si + plus-que-parf.</td><td>cond. passé (<em>j'aurais gagné</em>)</td></tr>
+                  <tr><td style="padding:2.5px 5px;"><strong>Real</strong></td><td style="padding:2.5px 5px;">si + prés. → prés./futur</td><td style="padding:2.5px 5px;">Si je travaille, je peux / pourrai gagner.</td></tr>
+                  <tr><td style="padding:2.5px 5px;"><strong>Imagined</strong></td><td style="padding:2.5px 5px;">si + imparf. → cond.</td><td style="padding:2.5px 5px;">Si j'avais son talent, je créerais une marque.</td></tr>
+                  <tr><td style="padding:2.5px 5px;"><strong>Past</strong></td><td style="padding:2.5px 5px;">si + p.-q.-p. → cond. passé</td><td style="padding:2.5px 5px;">Si Dior n'était pas mort, Yves serait resté.</td></tr>
                 </tbody>
               </table>
-              <strong style="color:#B91C1C;">Rule:</strong> NEVER put futur or conditionnel right after "if"-si!
+              <strong style="color:#B91C1C;">Rule:</strong> NEVER futur or conditionnel right after "if"-si!
             </div>
           </div>
 
           <div class="panel">
-            <div class="panel-head bg-turq">Part B · Elision &amp; The 7 Sound-Alike Tests</div>
-            <div class="panel-body" style="font-size:7.2pt;line-height:1.28;">
-              <strong>Elision:</strong> <em>je, me, te, se, ne, le, la, de, que, ce, lorsque, puisque, jusque</em> drop vowel before a/e/i/o/u/y/silent h (<em>d'Yves, qu'il</em>). <em>Si</em> elides ONLY before <em>il/ils</em> (<em>s'il</em>, never <em>si elle/on</em>).
-              <table class="glossary-table" style="font-size:7pt;margin:4px 0 0;">
-                <thead><tr><th>Pair</th><th>Swap Test</th></tr></thead>
+            <div class="panel-head bg-turq" style="padding:4px 7px;font-size:8.3pt;">2. Elision &amp; 7 Sound-Alike Tests With Contrast Examples</div>
+            <div class="panel-body" style="font-size:7.3pt;line-height:1.28;padding:6px 8px;">
+              <strong>Elision:</strong> <em>je, me, te, se, ne, le, la, de, que, ce</em> → <em>j', qu', d'Yves, l'école</em>. <strong>Si</strong> elides ONLY before <em>il/ils</em> (<strong>s'il</strong>, NEVER <em>si elle/si on</em>).
+              <table class="glossary-table" style="font-size:7.05pt;margin:4px 0 0;">
+                <thead><tr><th style="padding:2.5px 5px;font-size:7.2pt;">Pair</th><th style="padding:2.5px 5px;font-size:7.2pt;">Test &amp; Worked Example</th></tr></thead>
                 <tbody>
-                  <tr><td><strong>a / à</strong></td><td>If <em>avait</em> fits → <strong>a</strong>; else → <strong>à</strong> (<em>à vivre</em>).</td></tr>
-                  <tr><td><strong>ont / on</strong></td><td>If <em>avaient</em> fits → <strong>ont</strong>; if <em>nous</em> → <strong>on</strong>.</td></tr>
-                  <tr><td><strong>est / et</strong></td><td>If <em>était</em> fits → <strong>est</strong>; else → <strong>et</strong>.</td></tr>
-                  <tr><td><strong>son / sont</strong></td><td>If <em>étaient</em> fits → <strong>sont</strong>; else → <strong>son</strong>.</td></tr>
-                  <tr><td><strong>ou / où</strong></td><td>If <em>ou bien</em> fits → <strong>ou</strong>; place/time → <strong>où</strong>.</td></tr>
-                  <tr><td><strong>ses/ces/c'est</strong></td><td><strong>ses</strong> (his pl.) · <strong>ces</strong> (these pl.) · <strong>c'est</strong> (it is).</td></tr>
-                  <tr><td><strong>ce / se</strong></td><td><strong>ce</strong> (+ m. noun: <em>ce pays</em>) · <strong>se</strong> (verb: <em>se tromper</em>).</td></tr>
+                  <tr><td style="padding:2px 5px;"><strong>a / à</strong></td><td style="padding:2px 5px;"><em>avait</em>? → Il <strong>a</strong> réussi <strong>à</strong> 17 ans (<em>à vivre</em>).</td></tr>
+                  <tr><td style="padding:2px 5px;"><strong>ont / on</strong></td><td style="padding:2px 5px;"><em>avaient</em>? → Ils <strong>ont</strong> du mal · <strong>On</strong> regarde (= nous).</td></tr>
+                  <tr><td style="padding:2px 5px;"><strong>est / et</strong></td><td style="padding:2px 5px;"><em>était</em>? → Il <strong>est</strong> jeune <strong>et</strong> très talentueux.</td></tr>
+                  <tr><td style="padding:2px 5px;"><strong>son / sont</strong></td><td style="padding:2px 5px;"><em>étaient</em>? → <strong>Son</strong> style plaît · Ses robes <strong>sont</strong> belles.</td></tr>
+                  <tr><td style="padding:2px 5px;"><strong>ou / où</strong></td><td style="padding:2px 5px;"><em>ou bien</em>? → À Paris <strong>ou</strong> à Oran, là <strong>où</strong> il est né.</td></tr>
+                  <tr><td style="padding:2px 5px;"><strong>ses/ces/c'est</strong></td><td style="padding:2px 5px;"><strong>Ses</strong> dessins · <strong>Ces</strong> robes · <strong>C'est</strong> un vrai génie.</td></tr>
+                  <tr><td style="padding:2px 5px;"><strong>ce / se</strong></td><td style="padding:2px 5px;"><strong>Ce</strong> pays traverse une crise · Il ne <strong>se</strong> trompe pas.</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <h3 class="sec-head" style="margin:4px 0;">Part C · Place, Time &amp; Topic Preposition Map (Never use en + article!)</h3>
-        <div class="two-col" style="margin-bottom:0;">
-          <table class="glossary-table" style="font-size:7.2pt;">
-            <thead><tr><th>Place Idea</th><th>Prep + Rule</th><th>Examples</th></tr></thead>
-            <tbody>
-              <tr><td><strong>City</strong></td><td><strong>à</strong> + city</td><td>à Paris, à Oran, à Marrakech</td></tr>
-              <tr><td><strong>Fem./Vowel Country</strong></td><td><strong>en</strong> (no article!)</td><td>en France, en Algérie, en Italie</td></tr>
-              <tr><td><strong>Masc./Pl. Country</strong></td><td><strong>au</strong> (m.) / <strong>aux</strong> (pl.)</td><td>au Maroc, au Canada, aux États-Unis</td></tr>
-              <tr><td><strong>From City/Country</strong></td><td><strong>de/d'</strong> (f.), <strong>du</strong> (m.), <strong>des</strong></td><td>d'Algérie, de Paris, du Maroc</td></tr>
-              <tr><td><strong>Inside (w/ article)</strong></td><td><strong>dans</strong> + article</td><td>dans une famille, dans le monde, chez Dior</td></tr>
-            </tbody>
-          </table>
+        <div class="two-col" style="margin-bottom:6px;gap:7px;">
+          <div class="panel">
+            <div class="panel-head bg-ocean" style="padding:4px 7px;font-size:8.3pt;">3. Place Prepositions (Never 'en Paris' or 'en la monde'!)</div>
+            <div class="panel-body" style="padding:5px 8px;">
+              <table class="glossary-table" style="font-size:7.2pt;margin-bottom:0;">
+                <thead><tr><th style="padding:2.5px 5px;font-size:7.3pt;">Place</th><th style="padding:2.5px 5px;font-size:7.3pt;">Rule + Fix Example</th></tr></thead>
+                <tbody>
+                  <tr><td style="padding:2.5px 5px;"><strong>City</strong></td><td style="padding:2.5px 5px;"><strong>à</strong> + city → <span class="right-line">à Paris, à Oran</span> (<span class="wrong-line">✗ en Paris</span>)</td></tr>
+                  <tr><td style="padding:2.5px 5px;"><strong>Fem/Vowel Country</strong></td><td style="padding:2.5px 5px;"><strong>en</strong> (no article!) → <span class="right-line">en Algérie, en France</span></td></tr>
+                  <tr><td style="padding:2.5px 5px;"><strong>Masc./Pl. Country</strong></td><td style="padding:2.5px 5px;"><strong>au</strong> (m.) / <strong>aux</strong> (pl.) → <span class="right-line">au Maroc, aux États-Unis</span></td></tr>
+                  <tr><td style="padding:2.5px 5px;"><strong>From Place</strong></td><td style="padding:2.5px 5px;"><strong>de/d'</strong> (f.), <strong>du</strong> (m.) → <span class="right-line">d'Algérie, du Maroc</span></td></tr>
+                  <tr><td style="padding:2.5px 5px;"><strong>Inside (w/ art.)</strong></td><td style="padding:2.5px 5px;"><strong>dans</strong> + art. → <span class="right-line">dans une famille, dans le monde</span> (<span class="wrong-line">✗ en la</span>)</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
 
-          <table class="glossary-table" style="font-size:7.2pt;">
-            <thead><tr><th style="background:var(--saddle-brown);">Time / Topic</th><th style="background:var(--saddle-brown);">Word</th><th style="background:var(--saddle-brown);">Example</th></tr></thead>
-            <tbody>
-              <tr><td><strong>Date / Year / Age</strong></td><td><strong>le · en · à</strong></td><td>le 1er août 1936 · en 1953 · à 17 ans</td></tr>
-              <tr><td><strong>Duration / Ongoing</strong></td><td><strong>pendant · depuis</strong></td><td>pendant deux ans · depuis 1954</td></tr>
-              <tr><td><strong>Until / Ago</strong></td><td><strong>jusqu'en · il y a</strong></td><td>jusqu'en 1962 · il y a 2 ans</td></tr>
-              <tr><td><strong>At that time / Later</strong></td><td><strong>à cette époque · dans</strong></td><td>À cette époque… · dans 2 ans (from now)</td></tr>
-              <tr><td><strong>"About"</strong></td><td><strong>parler de</strong> / noun + <strong>sur</strong></td><td>elle parle d'YSL · une vidéo sur lui</td></tr>
-            </tbody>
-          </table>
+          <div class="panel">
+            <div class="panel-head bg-saddle" style="padding:4px 7px;font-size:8.3pt;">4. Time, Topic &amp; Verbs English Merges</div>
+            <div class="panel-body" style="padding:5px 8px;">
+              <table class="glossary-table" style="font-size:7.2pt;margin-bottom:0;">
+                <thead><tr><th style="background:var(--saddle-brown);padding:2.5px 5px;font-size:7.3pt;">Idea</th><th style="background:var(--saddle-brown);padding:2.5px 5px;font-size:7.3pt;">French + Contrast Example</th></tr></thead>
+                <tbody>
+                  <tr><td style="padding:2.5px 5px;"><strong>Date/Year/Age</strong></td><td style="padding:2.5px 5px;"><strong>le</strong> 1er août 1936 · <strong>en</strong> 1953 · <strong>à</strong> 17 ans</td></tr>
+                  <tr><td style="padding:2.5px 5px;"><strong>Duration/Still</strong></td><td style="padding:2.5px 5px;"><strong>pendant</strong> 2 ans (finished) · <strong>depuis</strong> 1954 (still)</td></tr>
+                  <tr><td style="padding:2.5px 5px;"><strong>Time / About</strong></td><td style="padding:2.5px 5px;"><strong>à cette époque</strong> · <strong>parler d'</strong>YSL · vidéo <strong>sur</strong> lui</td></tr>
+                  <tr><td style="padding:2.5px 5px;"><strong>Know (clause/noun)</strong></td><td style="padding:2.5px 5px;"><strong>savoir s'il</strong>… (fact) ≠ <strong>connaître</strong> sa vie (noun)</td></tr>
+                  <tr><td style="padding:2.5px 5px;"><strong>Say/Speak/Win</strong></td><td style="padding:2.5px 5px;"><em>dire</em> (that) · <em>parler de</em> (about) · <em>remporter un prix</em></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="three-col" style="margin-bottom:6px;gap:7px;">
+          <div class="panel">
+            <div class="panel-head bg-cobalt" style="padding:4px 7px;font-size:8.1pt;">5. BAGS, Ce/Cette &amp; C'est/Il est</div>
+            <div class="panel-body" style="font-size:7.15pt;line-height:1.3;padding:5px 7px;">
+              <strong>Most adj. AFTER:</strong> <em>une famille riche/aisée · une école prestigieuse</em>.<br/>
+              <strong>BAGS BEFORE:</strong> <strong>B</strong>eau, <strong>A</strong>ge (<em>jeune/vieux</em>), <strong>G</strong>ood (<em>bon</em>), <strong>S</strong>ize (<em>grand/petit</em>). <em>Grande famille</em> = distinguished, NOT rich!<br/>
+              <strong>This/These:</strong> <em>ce pays · cet homme · cette vidéo · ces robes</em>.<br/>
+              <strong>C'est + noun:</strong> <em>c'est un génie</em> vs <strong>Il est + adj.:</strong> <em>il est génial / couturier</em>.
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head bg-mint dark" style="padding:4px 7px;font-size:8.1pt;">6. Pronouns, Relatives &amp; Negation</div>
+            <div class="panel-body" style="font-size:7.15pt;line-height:1.3;padding:5px 7px;">
+              <strong>Lui ≠ Son/Sa/Ses:</strong> <em>comme lui</em> (him) vs <em>sa jeunesse, ses dessins</em> (matches owned noun).<br/>
+              <strong>COD before verb/inf.:</strong> <em>pour <strong>les</strong> montrer · il <strong>le</strong> cache · Dior <strong>l'</strong>a embauché</em>.<br/>
+              <strong>Relatives:</strong> <em>qui</em> (subj.) · <em>que</em> (obj.) · <em>où</em> (place/time) · <em>dont</em> (<em>dont je parle</em>).<br/>
+              <strong>Neg. &amp; Active:</strong> <em>pas d'amis</em> (de!) · Prefer active: <em>Les Français occupent le pays</em>.
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head bg-sun dark" style="padding:4px 7px;font-size:8.1pt;">7. False Friends &amp; Suffixes (6 Traps)</div>
+            <div class="panel-body" style="padding:4px 6px;">
+              <table class="glossary-table" style="font-size:6.85pt;margin-bottom:0;">
+                <thead><tr><th class="dark-th" style="background:var(--tuscan-sun);padding:2px 4px;font-size:7pt;">Trap</th><th class="dark-th" style="background:var(--tuscan-sun);padding:2px 4px;font-size:7pt;">Means / Say Instead</th></tr></thead>
+                <tbody>
+                  <tr><td style="padding:1.8px 4px;"><strong>actualité</strong></td><td style="padding:1.8px 4px;">news → <strong>en fait / vraiment</strong></td></tr>
+                  <tr><td style="padding:1.8px 4px;"><strong>collège</strong></td><td style="padding:1.8px 4px;">middle school → <strong>école / fac</strong></td></tr>
+                  <tr><td style="padding:1.8px 4px;"><strong>sensible</strong></td><td style="padding:1.8px 4px;">sensitive → <strong>raisonnable</strong></td></tr>
+                  <tr><td style="padding:1.8px 4px;"><strong>rester</strong></td><td style="padding:1.8px 4px;">stay → <strong>le reste</strong> (rest of)</td></tr>
+                  <tr><td style="padding:1.8px 4px;"><strong>demander</strong></td><td style="padding:1.8px 4px;">ask → <strong>exiger</strong> (demand)</td></tr>
+                  <tr><td style="padding:1.8px 4px;"><strong>Caps/Suffix</strong></td><td style="padding:1.8px 4px;"><em>un Algérien</em> vs <em>le français</em> · <em>-té/-eux</em></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sec-head" style="margin:4px 0 5px;font-size:9.5pt;">8. Worked Grammar Contrasts — Why Each Fix Works (Mistake → Natural French)</h3>
+        <div class="ysl-ex-grid" style="margin-bottom:6px;gap:6px;">
+          ${yslDeep2ExamplesHtml}
+        </div>
+
+        <div class="callout callout-pool" style="margin-bottom:0;padding:5.5px 9px;font-size:7.4pt;">
+          <strong>5-Second Check Before Every Sentence:</strong>
+          <strong>1.</strong> Subject/verb match (-e/-s/-x)? &nbsp;
+          <strong>2.</strong> Event (<em>PC</em>) or background (<em>imparfait</em>)? &nbsp;
+          <strong>3.</strong> Gender &amp; adj. position (BAGS)? &nbsp;
+          <strong>4.</strong> Small word (<em>que/si · à/dans/en</em>)? &nbsp;
+          <strong>5.</strong> Vowel next → <em>j', qu', s'il, d'</em>!
         </div>
       </div>
-      <div class="summary-band">
+      <div class="summary-band" style="margin-top:4px;padding:5px 9px;font-size:8.1pt;">
         <strong class="tag">Summary</strong>
-        <span>Que = that (mandatory, repeat after et); Si = if/whether (no futur/cond. after if-si). En takes NO article; cities take à.</span>
+        <span>Que = that (repeat after et); Si = if/whether; En takes NO article; non-BAGS adjectives follow noun; run the 5-Sec Check on every sentence.</span>
       </div>
     </section>
 
-    <!-- PAGE 16: ENTRY #2 DEEP DIVE III -->
-    <section class="page">
+    <!-- PAGE 16: ENTRY #2 YSL PRACTICE DRILLS, ERROR-HUNT & ANSWER KEY -->
+    <section class="page" style="padding:8mm 10mm 7.5mm;">
       <div class="page-body">
-        <div class="banner bg-saddle">
+        <div class="banner bg-saddle" style="padding:6px 11px;margin-bottom:5px;">
           <div>
-            <h2>ENTRY #2 DEEP DIVE III · ADJECTIVES, PRONOUNS, FALSE FRIENDS &amp; CHECKLIST</h2>
-            <div class="sub">BAGS order · lui ≠ son · c'est vs il est · qui/que/où/dont · negation · false friends · 5-sec pre-sentence check</div>
+            <h2 style="font-size:13.5pt;">ENTRY #2 · YSL PRACTICE DRILLS, ERROR-HUNT &amp; ANSWER KEY</h2>
+            <div class="sub" style="font-size:7.8pt;">active recall for Session 2 (18 targeted drills + 4 multi-trap sentence rewrites) · fold the bottom key when practicing</div>
           </div>
           <div class="page-num">PAGE 16 / ${totalPages}</div>
         </div>
 
-        <div class="two-col" style="margin-bottom:5px;">
-          <div class="panel">
-            <div class="panel-head bg-sun dark">1. Adjectives (BAGS), Ce/Cette &amp; C'est vs Il est</div>
-            <div class="panel-body" style="font-size:7.2pt;line-height:1.28;">
-              <ul>
-                <li><strong>Position:</strong> Most adjectives go AFTER noun (<em>famille riche, école prestigieuse</em>). Only <strong>BAGS</strong> go BEFORE: <strong>B</strong>eauty (<em>beau, joli</em>), <strong>A</strong>ge (<em>jeune, vieux, nouveau</em>), <strong>G</strong>oodness (<em>bon, mauvais</em>), <strong>S</strong>ize (<em>grand, petit, gros, long</em>). <em>Grande famille</em> = big/distinguished, NOT rich!</li>
-                <li><strong>This/These:</strong> <em>ce</em> (m. cons.) · <em>cet</em> (m. vowel: <em>cet homme</em>) · <em>cette</em> (f.: <em>cette vidéo</em>) · <em>ces</em> (pl.: <em>ces robes</em>).</li>
-                <li><strong>C'est vs Il est:</strong> <em>c'est</em> + article + noun (<em>c'est un génie</em>) or neutral (<em>c'est intéressant</em>). <em>il est</em> + bare adj./job/nat. (<em>il est génial, il est couturier</em>).</li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-head bg-cobalt">2. Pronouns (Lui ≠ Son), Relatives &amp; Negation</div>
-            <div class="panel-body" style="font-size:7.2pt;line-height:1.28;">
-              <ul>
-                <li><strong>Lui ≠ Son/Sa/Ses:</strong> <em>lui</em> = him/to him (after prep./<em>comme/que</em>: <em>comme lui</em>). Possessive agrees with thing owned: <em>sa jeunesse, ses dessins</em>.</li>
-                <li><strong>COD/COI before verb/inf.:</strong> <em>pour les montrer · il le cache · Dior l'a embauché</em>. Never double subject in writing (<em>YSL a fait</em>).</li>
-                <li><strong>Relatives:</strong> <em>qui</em> (subj.) · <em>que/qu'</em> (obj.) · <em>où</em> (place/time) · <em>dont</em> (of which/whose).</li>
-                <li><strong>Negation:</strong> <em>ne…pas / jamais / plus / rien / personne / que</em>. Indef. articles → <em>de</em> (<em>pas d'amis</em>). Prefer active over passive!</li>
-              </ul>
-            </div>
-          </div>
+        <h3 class="sec-head" style="margin:2px 0 4px;font-size:9.1pt;">Part A · 18 Session 2 Quick-Fire Drills (Tenses, Que/Si, Sounds, Preps &amp; BAGS)</h3>
+        <div class="ysl-drills-grid">
+          ${yslDrillsHtml}
         </div>
 
-        <div class="two-col" style="margin-bottom:5px;">
-          <table class="glossary-table" style="font-size:7pt;">
-            <thead><tr><th style="background:var(--saddle-brown);">False Friend</th><th style="background:var(--saddle-brown);">Actually Means</th><th style="background:var(--saddle-brown);">Say English As</th></tr></thead>
-            <tbody>
-              <tr><td><strong>l'actualité / actuel</strong></td><td>the news / current</td><td>en fait · vraiment · réel</td></tr>
-              <tr><td><strong>un collège</strong></td><td>middle school (11–15)</td><td>une école · université</td></tr>
-              <tr><td><strong>sensible</strong></td><td>sensitive</td><td>raisonnable (sensible)</td></tr>
-              <tr><td><strong>assister à / attendre</strong></td><td>to attend / wait for</td><td>aider (assist) · assister à</td></tr>
-              <tr><td><strong>rester / demander</strong></td><td>to stay / ask</td><td>se reposer · exiger</td></tr>
-              <tr><td><strong>éventuellement / déception</strong></td><td>possibly / disappointment</td><td>finalement · tromperie</td></tr>
-            </tbody>
-          </table>
-
-          <div class="panel">
-            <div class="panel-head bg-mint dark">4. Smart Suffix Guesses &amp; Capitals</div>
-            <div class="panel-body" style="font-size:7.1pt;line-height:1.28;">
-              • <strong>-tion → -tion</strong> (f.) · <strong>-ty → -té</strong> (f.: <em>liberté</em>) · <strong>-ous → -eux/-euse</strong> (<em>talentueux</em>) · <strong>-ic → -ique</strong> · <strong>-ist → -iste</strong> · <strong>-ary → -aire</strong> · <strong>-ly → -ment</strong>.<br/>
-              • <strong>Verbs Eng. merges:</strong> <em>savoir</em> (fact/clause) vs <em>connaître</em> (noun); <em>parler de</em> vs <em>dire</em>; <em>gagner</em> vs <em>remporter</em> (prize).<br/>
-              • <strong>Capitals:</strong> Person nationality = CAP (<em>les Français</em>); adj., languages, months, days = lowercase (<em>le français, août</em>).
-            </div>
-          </div>
+        <h3 class="sec-head" style="margin:3px 0 4px;font-size:9.1pt;">Part B · Error-Hunt Challenge (Spot All Traps &amp; Rewrite Clean French)</h3>
+        <div class="ysl-hunt-grid">
+          ${yslErrorHuntHtml}
         </div>
 
-        <div class="callout callout-pool" style="margin-bottom:0;font-size:7.6pt;">
-          <strong>5-Second Check Before Every Sentence:</strong>
-          <strong>1.</strong> Subject &amp; verb match? (<em>-e/-s/-x</em>) &nbsp;
-          <strong>2.</strong> Finished or background? (<em>passé composé vs imparfait</em>) &nbsp;
-          <strong>3.</strong> Noun gender &amp; agreement? &nbsp;
-          <strong>4.</strong> Small word? (<em>que/si · à/dans/en</em>) &nbsp;
-          <strong>5.</strong> Vowel next? Shorten (<em>j', qu', s', d', l'</em>)!
+        <h3 class="sec-head" style="margin:3px 0 4px;font-size:9.1pt;">Answer Key (Fold Under When Testing Yourself!)</h3>
+        <div class="key-grid" style="grid-template-columns:repeat(3, 1fr);gap:2px 8px;font-size:6.35pt;line-height:1.2;padding:4px 7px;">
+          ${yslAnswerKeyHtml}
         </div>
       </div>
-      <div class="summary-band">
+      <div class="summary-band" style="margin-top:4px;padding:5px 9px;font-size:8.1pt;">
         <strong class="tag">Summary</strong>
-        <span>Run the 5-Second Check before every sentence: Subject/verb match? Tense? Noun gender? Small word? Elision?</span>
+        <span>Drill Session 2 blind after reviewing Pages 13–15. Spot the verb tense, que/si choice, elision, preposition, and false friend in each sentence.</span>
       </div>
     </section>
 

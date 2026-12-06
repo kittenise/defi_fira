@@ -21,7 +21,7 @@ import {
   Page13YslCleanAndFacts,
   Page14YslTensesAndPreps,
   Page15YslQueSiAndSounds,
-  Page16YslAdjectivesPronounsTraps,
+  Page16YslDrillsAndExercises,
 } from './components/pages/DiaryRepositoryPages';
 import {
   Page17GlossaryMascNouns,
@@ -54,6 +54,7 @@ import {
   DrillItem,
   GlossaryCategory,
   GlossarySessionFilter,
+  YslDrillCategory,
 } from './types/grammar';
 import {
   buildStandaloneHtml,
@@ -67,6 +68,7 @@ const STORAGE_KEYS = {
   reviewChecked: 'carnet_grammaire_review_checked_v1',
   reviewNotes: 'carnet_grammaire_review_notes_v1',
   drillAnswers: 'carnet_grammaire_drill_answers_v1',
+  yslDrillAnswers: 'carnet_grammaire_ysl_drills_v1',
   customEntries: 'carnet_grammaire_custom_entries_v1',
 };
 
@@ -108,6 +110,9 @@ export default function App() {
   const [drillAnswers, setDrillAnswers] = useState<Record<string, string>>(() =>
     readStorageObject<Record<string, string>>(STORAGE_KEYS.drillAnswers, {}),
   );
+  const [yslDrillAnswers, setYslDrillAnswers] = useState<Record<string, string>>(() =>
+    readStorageObject<Record<string, string>>(STORAGE_KEYS.yslDrillAnswers, {}),
+  );
   const [customEntries, setCustomEntries] = useState<CustomDiaryEntry[]>(() =>
     readStorageArray<CustomDiaryEntry>(STORAGE_KEYS.customEntries, []),
   );
@@ -119,6 +124,9 @@ export default function App() {
   const [drillCategory, setDrillCategory] = useState<'all' | DrillItem['category']>('all');
   const [showAllAnswers, setShowAllAnswers] = useState(false);
   const [checkedDrills, setCheckedDrills] = useState(false);
+  const [yslDrillCategory, setYslDrillCategory] = useState<'all' | YslDrillCategory>('all');
+  const [showYslAnswers, setShowYslAnswers] = useState(false);
+  const [checkedYslDrills, setCheckedYslDrills] = useState(false);
 
   useEffect(() => {
     try {
@@ -143,6 +151,14 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [drillAnswers]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.yslDrillAnswers, JSON.stringify(yslDrillAnswers));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [yslDrillAnswers]);
 
   useEffect(() => {
     try {
@@ -220,6 +236,22 @@ export default function App() {
     setDrillAnswers({});
     setCheckedDrills(false);
     setShowAllAnswers(false);
+  };
+
+  const handleChangeYslDrillAnswer = (id: string, val: string) => {
+    setYslDrillAnswers((prev) => ({
+      ...prev,
+      [id]: val,
+    }));
+    if (checkedYslDrills) {
+      setCheckedYslDrills(false);
+    }
+  };
+
+  const handleResetYslDrills = () => {
+    setYslDrillAnswers({});
+    setCheckedYslDrills(false);
+    setShowYslAnswers(false);
   };
 
   const handleAddCustomEntry = (
@@ -324,7 +356,17 @@ export default function App() {
         <Page13YslCleanAndFacts />
         <Page14YslTensesAndPreps />
         <Page15YslQueSiAndSounds />
-        <Page16YslAdjectivesPronounsTraps />
+        <Page16YslDrillsAndExercises
+          yslDrillCategory={yslDrillCategory}
+          onChangeYslDrillCategory={setYslDrillCategory}
+          yslDrillAnswers={yslDrillAnswers}
+          onChangeYslDrillAnswer={handleChangeYslDrillAnswer}
+          showYslAnswers={showYslAnswers}
+          onToggleShowYslAnswers={() => setShowYslAnswers((prev) => !prev)}
+          checkedYslDrills={checkedYslDrills}
+          onCheckYslDrills={() => setCheckedYslDrills(true)}
+          onResetYslDrills={handleResetYslDrills}
+        />
         <CustomDiaryEntriesSection
           customEntries={filteredCustomEntries}
           onDeleteCustomEntry={handleDeleteCustomEntry}
