@@ -66,3 +66,44 @@ export interface PageMeta {
   sectionTag: string;
   accent: BeachColorKey;
 }
+
+export type GlossaryCategory = 'all' | 'noun-m' | 'noun-f' | 'verb' | 'adj-adv-expr';
+
+export type GlossarySessionFilter = 'all' | 'S1' | 'S2';
+
+export interface GlossaryEntry {
+  id: string;
+  word: string;
+  category: Exclude<GlossaryCategory, 'all'>;
+  genderBadge: string;
+  sourceLabel: string;
+  session?: 'S1' | 'S2';
+  meanings: string;
+  usageNote: string;
+}
+
+export interface DiaryRepositoryMeta {
+  id: string;
+  entryNumber: number;
+  dateLabel: string;
+  sessionLabel: string;
+  topicTitle: string;
+  sentenceCount: number;
+  targetPageId: string;
+  pageRangeLabel: string;
+  topFocus: string;
+  isCustom?: boolean;
+}
+
+export interface CustomDiaryEntry {
+  id: string;
+  entryNumber: number;
+  dateLabel: string;
+  sessionLabel: string;
+  topicTitle: string;
+  draftText: string;
+  correctedText: string;
+  explanationNotes: string;
+  focusTag: string;
+  createdAt: string;
+}

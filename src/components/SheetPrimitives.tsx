@@ -30,7 +30,7 @@ interface PageFrameProps {
 export const PageFrame: React.FC<PageFrameProps> = ({
   id,
   pageNumber,
-  totalPages = 11,
+  totalPages = 22,
   title,
   subtitle,
   accent,

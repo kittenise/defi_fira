@@ -6,7 +6,30 @@ import {
   VERB_MATRIX,
   WORKBOOK_META,
 } from '../data/grammarData';
-import { DiarySentenceFix, DrillItem } from '../types/grammar';
+import {
+  ALL_GLOSSARY_NOUNS,
+  ALL_GLOSSARY_OTHER,
+  GLOSSARY_NOUNS,
+  GLOSSARY_OTHER,
+  YSL_GLOSSARY_NOUNS,
+  YSL_GLOSSARY_OTHER,
+} from '../data/glossaryData';
+import {
+  YSL_BRACKET_FIXES,
+  YSL_CLEAN_VERSION,
+  YSL_PAST_BIO_MODEL,
+  YSL_PATTERNS,
+  YSL_SENTENCES,
+  YSL_TIMELINE_FACTS,
+} from '../data/yslRepositoryData';
+import {
+  CustomDiaryEntry,
+  DiarySentenceFix,
+  DrillItem,
+  GlossaryCategory,
+  GlossaryEntry,
+  GlossarySessionFilter,
+} from '../types/grammar';
 
 export function calculateReviewCompletion(
   checkedIds: Record<string, boolean>,
@@ -44,6 +67,50 @@ export function filterDiarySentences(
   );
 }
 
+export function filterGlossaryEntries(
+  entries: GlossaryEntry[],
+  category: GlossaryCategory,
+  query: string,
+  session: GlossarySessionFilter = 'all',
+): GlossaryEntry[] {
+  const normalized = query.trim().toLowerCase();
+  return entries.filter((entry) => {
+    const entrySession = entry.session ?? 'S1';
+    if (session !== 'all' && entrySession !== session) {
+      return false;
+    }
+    if (category !== 'all' && entry.category !== category) {
+      return false;
+    }
+    if (!normalized) return true;
+    return (
+      entry.word.toLowerCase().includes(normalized) ||
+      entry.meanings.toLowerCase().includes(normalized) ||
+      entry.usageNote.toLowerCase().includes(normalized) ||
+      entry.genderBadge.toLowerCase().includes(normalized) ||
+      entry.sourceLabel.toLowerCase().includes(normalized)
+    );
+  });
+}
+
+export function filterRepositoryCustomEntries(
+  entries: CustomDiaryEntry[],
+  query: string,
+): CustomDiaryEntry[] {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return entries;
+  return entries.filter(
+    (e) =>
+      e.topicTitle.toLowerCase().includes(normalized) ||
+      e.dateLabel.toLowerCase().includes(normalized) ||
+      e.sessionLabel.toLowerCase().includes(normalized) ||
+      e.focusTag.toLowerCase().includes(normalized) ||
+      e.draftText.toLowerCase().includes(normalized) ||
+      e.correctedText.toLowerCase().includes(normalized) ||
+      e.explanationNotes.toLowerCase().includes(normalized),
+  );
+}
+
 export function normalizeAnswer(value: string): string {
   return value
     .trim()
@@ -73,7 +140,10 @@ function escapeHtml(text: string): string {
     .replace(/"/g, '&quot;');
 }
 
-export function buildStandaloneHtml(): string {
+export function buildStandaloneHtml(customEntries: CustomDiaryEntry[] = []): string {
+  const totalPages = 22 + customEntries.length;
+  const gPageStart = 17 + customEntries.length;
+
   const patternsHtml = RECURRING_PATTERNS.map(
     (p, idx) => `
       <tr class="row-tint-${idx + 1}">
@@ -146,6 +216,113 @@ export function buildStandaloneHtml(): string {
         <strong>#${i + 1} (${escapeHtml(d.id.toUpperCase())}):</strong> <span class="mark-ok">✓</span> <strong>${escapeHtml(d.answer)}</strong> — ${escapeHtml(d.explanation)}
       </div>`,
   ).join('\n');
+
+  const renderGlossaryRows = (items: GlossaryEntry[], badgeClass: string) =>
+    items
+      .map(
+        (entry) => `
+      <tr>
+        <td><strong>${escapeHtml(entry.word)}</strong></td>
+        <td class="center-cell"><span class="gender-tag ${badgeClass}">${escapeHtml(entry.genderBadge)}</span></td>
+        <td>${escapeHtml(entry.meanings)}</td>
+        <td><span class="src-tag">[${escapeHtml(entry.sourceLabel)}]</span> ${escapeHtml(entry.usageNote)}</td>
+      </tr>`,
+      )
+      .join('\n');
+
+  const glossaryMascRowsHtml = renderGlossaryRows(
+    GLOSSARY_NOUNS.filter((n) => n.category === 'noun-m'),
+    'gtag-m',
+  );
+  const glossaryFemRowsHtml = renderGlossaryRows(
+    GLOSSARY_NOUNS.filter((n) => n.category === 'noun-f'),
+    'gtag-f',
+  );
+  const glossaryVerbRowsHtml = renderGlossaryRows(
+    GLOSSARY_OTHER.filter((e) => e.category === 'verb'),
+    'gtag-v',
+  );
+  const glossaryOtherRowsHtml = renderGlossaryRows(
+    GLOSSARY_OTHER.filter((e) => e.category === 'adj-adv-expr'),
+    'gtag-o',
+  );
+  const yslGlossaryNounsHtml = renderGlossaryRows(YSL_GLOSSARY_NOUNS, 'gtag-m');
+  const yslGlossaryOtherHtml = renderGlossaryRows(YSL_GLOSSARY_OTHER, 'gtag-o');
+
+  const yslRowsHtml = YSL_SENTENCES.map(
+    (s) => `
+      <tr>
+        <td class="center-cell"><strong>${s.num}</strong></td>
+        <td>
+          <div class="wrong-line"><span class="mark-x">✗</span> ${escapeHtml(s.original)}</div>
+          <div class="meaning-line"><em>Meaning:</em> ${escapeHtml(s.meaning)}</div>
+        </td>
+        <td>
+          <div class="right-line"><span class="mark-ok">✓</span> ${escapeHtml(s.corrected)}</div>
+          <div class="fix-list">${s.keyFixes.map((k) => `<span>• ${escapeHtml(k)}</span>`).join(' ')}</div>
+        </td>
+        <td class="center-cell"><strong>${escapeHtml(s.pageRef)}</strong></td>
+      </tr>`,
+  ).join('\n');
+
+  const yslPatternRowsHtml = YSL_PATTERNS.map(
+    (p, idx) => `
+      <tr class="row-tint-${(idx % 5) + 1}">
+        <td class="center-cell"><strong>${p.id}</strong></td>
+        <td><strong>${escapeHtml(p.title)}</strong></td>
+        <td>
+          <div class="wrong-line"><span class="mark-x">✗</span> ${escapeHtml(p.wrongExamples)}</div>
+          <div class="right-line"><span class="mark-ok">✓</span> ${escapeHtml(p.rightExamples)}</div>
+        </td>
+        <td>${escapeHtml(p.ruleInOneLine)}</td>
+      </tr>`,
+  ).join('\n');
+
+  const yslTimelineHtml = YSL_TIMELINE_FACTS.map(
+    (r) => `
+      <tr>
+        <td class="center-cell"><strong>${escapeHtml(r.when)}</strong></td>
+        <td>${escapeHtml(r.fact)}</td>
+        <td class="right-line" style="margin-top:0;">${escapeHtml(r.model)}</td>
+      </tr>`,
+  ).join('\n');
+
+  const customPagesHtml = customEntries
+    .map(
+      (entry, idx) => `
+    <!-- CUSTOM REPO PAGE ${17 + idx} -->
+    <section class="page">
+      <div class="page-body">
+        <div class="banner bg-ocean">
+          <div>
+            <h2>ENTRY #${entry.entryNumber} · ${escapeHtml(entry.topicTitle.toUpperCase())}</h2>
+            <div class="sub">${escapeHtml(entry.dateLabel)} · ${escapeHtml(entry.sessionLabel)} · Focus: ${escapeHtml(entry.focusTag)}</div>
+          </div>
+          <div class="page-num">PAGE ${17 + idx} / ${totalPages}</div>
+        </div>
+        <div class="panel" style="margin-bottom:8px;">
+          <div class="panel-head bg-saddle">What I Wrote (Original Draft)</div>
+          <div class="panel-body wrong-line" style="white-space:pre-wrap;">${escapeHtml(entry.draftText)}</div>
+        </div>
+        <div class="panel" style="margin-bottom:8px;">
+          <div class="panel-head bg-turq">Clean Corrected French</div>
+          <div class="panel-body right-line" style="margin-top:0;white-space:pre-wrap;">${escapeHtml(entry.correctedText)}</div>
+        </div>
+        <div class="panel">
+          <div class="panel-head bg-azure">Explanations, Mistakes &amp; Tips to Remember</div>
+          <div class="panel-body" style="white-space:pre-wrap;">${escapeHtml(entry.explanationNotes)}</div>
+        </div>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>Added to your Production Écrite Repository (${escapeHtml(entry.dateLabel)}). Re-read aloud daily!</span>
+      </div>
+    </section>`,
+    )
+    .join('\n');
+
+  const _allWordsTotal = ALL_GLOSSARY_NOUNS.length + ALL_GLOSSARY_OTHER.length;
+  void _allWordsTotal;
 
   return `<!doctype html>
 <html lang="en">
@@ -618,6 +795,66 @@ export function buildStandaloneHtml(): string {
       border-bottom: 1px solid #C6DFE6;
     }
 
+    table.glossary-table {
+      font-size: 7.9pt;
+      margin-bottom: 6px;
+    }
+
+    table.glossary-table th {
+      padding: 4px 6px;
+      font-size: 8pt;
+    }
+
+    table.glossary-table td {
+      padding: 2.4px 6px;
+      line-height: 1.24;
+    }
+
+    table.ysl-table {
+      font-size: 6.6pt;
+      margin-bottom: 4px;
+    }
+
+    table.ysl-table th {
+      padding: 3px 5px;
+      font-size: 7.2pt;
+    }
+
+    table.ysl-table td {
+      padding: 1.8px 5px;
+      line-height: 1.15;
+    }
+
+    table.ysl-table .meaning-line {
+      font-size: 6.2pt;
+      margin-top: 1px;
+    }
+
+    table.ysl-table .right-line {
+      margin-top: 0;
+    }
+
+    table.ysl-table .fix-list {
+      font-size: 6.1pt;
+      gap: 1px 6px;
+      margin-top: 1px;
+    }
+
+    .gender-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 7pt;
+      padding: 1px 4px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .gtag-m { background: #EAF5F8; color: #0D2E92; }
+    .gtag-f { background: #FFE4B9; color: #84572F; }
+    .gtag-v { background: #EEF6FD; color: #0D2E92; }
+    .gtag-o { background: #FFF8E6; color: #84572F; }
+    .src-tag { font-weight: 700; font-size: 7pt; color: #1E80A0; }
+
     @page {
       size: A4;
       margin: 7mm;
@@ -646,7 +883,7 @@ export function buildStandaloneHtml(): string {
 </head>
 <body>
   <div class="print-bar">
-    <div class="print-bar-title">Mon Carnet de Grammaire · 11-Page Printable French Workbook (${escapeHtml(WORKBOOK_META.dateWritten)})</div>
+    <div class="print-bar-title">Mon Carnet de Grammaire · ${totalPages}-Page Printable French Repository &amp; Workbook (${escapeHtml(WORKBOOK_META.dateWritten)})</div>
     <button class="print-btn" onclick="window.print()">Print / Save as PDF</button>
   </div>
 
@@ -659,7 +896,7 @@ export function buildStandaloneHtml(): string {
             <h1>MON CARNET DE GRAMMAIRE</h1>
             <div class="sub">made by fira, for fira</div>
           </div>
-          <div class="page-num">PAGE 1 / 11</div>
+          <div class="page-num">PAGE 1 / ${totalPages}</div>
         </div>
 
         <div class="meta-strip">
@@ -747,10 +984,10 @@ export function buildStandaloneHtml(): string {
       <div class="page-body">
         <div class="banner bg-azure">
           <div>
-            <h1>MY DIARY BREAKDOWN · ALL 11 SENTENCES</h1>
-            <div class="sub">Sunday, 6 December 2026 · side-by-side comparison of what I wrote vs. clean natural French</div>
+            <h1>PRODUCTION ÉCRITE REPOSITORY · ENTRY #1 (ALL 11 SENTENCES)</h1>
+            <div class="sub">Sunday, 6 December 2026 · Session 1 (My Writing Goals) · Entry #2 (YSL) on p. 12–16</div>
           </div>
-          <div class="page-num">PAGE 2 / 11</div>
+          <div class="page-num">PAGE 2 / ${totalPages}</div>
         </div>
 
         <table>
@@ -768,15 +1005,16 @@ export function buildStandaloneHtml(): string {
         </table>
 
         <div class="callout callout-pool" style="margin-top:4px;">
-          <strong>Clean Version to Read Aloud for Fluency:</strong><br/>
+          <strong>Entry #1 Clean Version to Read Aloud for Fluency:</strong><br/>
           Bonjour ! Je me lance le défi d'écrire pendant cinq minutes pour développer ma production écrite et orale. Cette semaine, je vais améliorer ma capacité à parler et à écrire en français, car mon objectif est de valider mon diplôme avec un niveau B2. Ensuite, je vais me forcer à écrire et à parler beaucoup avec les mots que je comprends déjà.<br/>
           Aujourd'hui, j'ai deux séances d'étude pour améliorer mon français. Dans un premier temps, j'écris un texte comme celui-ci pour connaître mes points faibles à l'écrit. Je sais que ma production écrite est très mauvaise, mais je veux m'améliorer progressivement. Dans un deuxième temps, je cherche les règles de grammaire pour corriger mes erreurs ; bien sûr, il y a beaucoup de fautes. Pour continuer, je veux aussi écrire quatre fois pendant cinq minutes et chercher la bonne règle de grammaire. Avec ça, j'apprends du vocabulaire, je révise la grammaire et j'améliore ma compréhension orale et écrite en écoutant et en lisant.<br/>
-          Voilà, c'est tout pour ma liste d'objectifs d'aujourd'hui. J'espère réussir à obtenir le DELF B1 ou à parler couramment en un mois. Coucou !
+          Voilà, c'est tout pour ma liste d'objectifs d'aujourd'hui. J'espère réussir à obtenir le DELF B1 ou à parler couramment en un mois. Coucou !<br/>
+          <strong style="color:#0D2E92;font-size:8pt;">Glossary on Pages ${gPageStart}–${totalPages}. Entry #2 (Yves Saint Laurent) starts on Page 12.</strong>
         </div>
       </div>
       <div class="summary-band">
         <strong class="tag">Summary</strong>
-        <span>Notice how every error belongs to one of the 5 patterns. Re-read the clean diary aloud to train rhythm.</span>
+        <span>Repository index: Entry #1 (p. 2–11) &amp; Entry #2 YSL (p. 12–16). Re-read clean diary aloud daily to train rhythm.</span>
       </div>
     </section>
 
@@ -788,7 +1026,7 @@ export function buildStandaloneHtml(): string {
             <h2>1 · THE SENTENCE SKELETON &amp; LINKING WORDS</h2>
             <div class="sub">subject · conjugated verb · objects (COD/COI) · time, duration, purpose, manner</div>
           </div>
-          <div class="page-num">PAGE 3 / 11</div>
+          <div class="page-num">PAGE 3 / ${totalPages}</div>
         </div>
 
         <div class="callout callout-sun">
@@ -918,7 +1156,7 @@ export function buildStandaloneHtml(): string {
             <h2>2 · VERBS: CONJUGATE AFTER EVERY SUBJECT</h2>
             <div class="sub">present tense · the je-ending cheat code · infinitive rule · near future (aller + infinitive)</div>
           </div>
-          <div class="page-num">PAGE 4 / 11</div>
+          <div class="page-num">PAGE 4 / ${totalPages}</div>
         </div>
 
         <div class="callout callout-pool">
@@ -1028,7 +1266,7 @@ export function buildStandaloneHtml(): string {
             <h2>3 · COD vs COI: DOES THE VERB NEED A PREPOSITION?</h2>
             <div class="sub">direct object (COD) · indirect object (COI) · why chercher &amp; attendre take NO preposition</div>
           </div>
-          <div class="page-num">PAGE 5 / 11</div>
+          <div class="page-num">PAGE 5 / ${totalPages}</div>
         </div>
 
         <div class="callout callout-pool">
@@ -1124,7 +1362,7 @@ export function buildStandaloneHtml(): string {
             <h2>4 · PREPOSITIONS: VERB CHAINS &amp; TIME / DURATION</h2>
             <div class="sub">verb + (à / de) + infinitive · pendant, pour, en, dans, depuis, il y a · zero-preposition time words</div>
           </div>
-          <div class="page-num">PAGE 6 / 11</div>
+          <div class="page-num">PAGE 6 / ${totalPages}</div>
         </div>
 
         <div class="callout callout-sun">
@@ -1246,7 +1484,7 @@ export function buildStandaloneHtml(): string {
             <h2>5 · NOUN + DE + NOUN &amp; NOUN GENDER</h2>
             <div class="sub">complément du nom (reverse English noun stacks) · contractions · gender &amp; partitive articles</div>
           </div>
-          <div class="page-num">PAGE 7 / 11</div>
+          <div class="page-num">PAGE 7 / ${totalPages}</div>
         </div>
 
         <div class="callout callout-mint">
@@ -1350,7 +1588,7 @@ export function buildStandaloneHtml(): string {
             <h2>6 · REFLEXIVE VERBS, ADVERBS IN -MENT &amp; SUBJUNCTIVE</h2>
             <div class="sub">everything behind « Je veux m'améliorer progressivement » and why you can't say « je veux il… »</div>
           </div>
-          <div class="page-num">PAGE 8 / 11</div>
+          <div class="page-num">PAGE 8 / ${totalPages}</div>
         </div>
 
         <h3 class="sec-head">Part A · Reflexive Verbs After Vouloir / Aller / Pouvoir / Devoir</h3>
@@ -1455,7 +1693,7 @@ export function buildStandaloneHtml(): string {
             <h2>7 · GÉRONDIF (EN + -ANT), QUI / QUE &amp; NATURAL UPGRADES</h2>
             <div class="sub">"by doing / while doing" · relative clauses · stopping word-for-word English translations</div>
           </div>
-          <div class="page-num">PAGE 9 / 11</div>
+          <div class="page-num">PAGE 9 / ${totalPages}</div>
         </div>
 
         <h3 class="sec-head">Part A · The Gérondif (en + -ant): Answering « Comment ? » (By / While Doing)</h3>
@@ -1541,7 +1779,7 @@ export function buildStandaloneHtml(): string {
             <h2>8 · QUICK-FIRE PRACTICE DRILLS &amp; ANSWER KEY</h2>
             <div class="sub">active recall (Jin &amp; Webb 2024: recall tests g = 1.07 vs recognition 0.50) · cover the bottom box when practicing</div>
           </div>
-          <div class="page-num">PAGE 10 / 11</div>
+          <div class="page-num">PAGE 10 / ${totalPages}</div>
         </div>
 
         <div class="two-col">
@@ -1581,7 +1819,7 @@ export function buildStandaloneHtml(): string {
             <h2>9 · MY DAILY 15-MINUTE DIARY WORKSHEET</h2>
             <div class="sub">print multiple copies of this page · 10 min write + 2 min mark + 3 min fix</div>
           </div>
-          <div class="page-num">PAGE 11 / 11</div>
+          <div class="page-num">PAGE 11 / ${totalPages}</div>
         </div>
 
         <div class="meta-strip">
@@ -1627,6 +1865,534 @@ export function buildStandaloneHtml(): string {
       <div class="summary-band">
         <strong class="tag">Summary</strong>
         <span>One small pattern practiced daily beats memorizing ten rules at once. Bon courage !</span>
+      </div>
+    </section>
+
+    <!-- PAGE 12: ENTRY #2 YSL 11 SENTENCES -->
+    <section class="page" style="padding:7.5mm 10mm 7mm;">
+      <div class="page-body">
+        <div class="banner bg-cobalt" style="padding:6px 11px;margin-bottom:5px;">
+          <div>
+            <h2 style="font-size:13.5pt;">ENTRY #2 · YVES SAINT LAURENT SUMMARY (ALL 11 SENTENCES)</h2>
+            <div class="sub" style="font-size:8pt;">Sun, 6 Dec 2026 · Session 2 (15-min video summary) · what I wrote vs. clean French &amp; parse notes</div>
+          </div>
+          <div class="page-num">PAGE 12 / ${totalPages}</div>
+        </div>
+
+        <div class="callout callout-pool" style="font-size:7.3pt;margin-bottom:4px;padding:4px 8px;">
+          <strong>Parse Order:</strong> <span class="mono" style="font-size:7.3pt;">S (who) + V (verb) + COD (quoi/qui, no prep) + COI (à/de + person) + CC (time/place/reason)</span> — e.g. <em>Il propose ses dessins à Christian Dior en 1955.</em>
+        </div>
+
+        <table class="glossary-table ysl-table" style="margin-bottom:0;">
+          <thead>
+            <tr>
+              <th style="width:22px;text-align:center;background:var(--deep-cobalt);">#</th>
+              <th style="width:44%;background:var(--deep-cobalt);">What I Wrote (Original Mistake)</th>
+              <th style="background:var(--deep-cobalt);">Clean Natural French &amp; Key Fixes</th>
+              <th style="width:48px;text-align:center;background:var(--deep-cobalt);">Ref</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${yslRowsHtml}
+          </tbody>
+        </table>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>YSL Entry #2 shows stronger je-endings (je regarde, j'apprends, je travaille). Top fixes: gender, que vs si, prepositions, elision, accents.</span>
+      </div>
+    </section>
+
+    <!-- PAGE 13: ENTRY #2 CLEAN VERSION, BIO MODEL & 12-FACT TIMELINE -->
+    <section class="page">
+      <div class="page-body">
+        <div class="banner bg-turq">
+          <div>
+            <h2>ENTRY #2 · CLEAN VERSION, BIO MODEL &amp; 5-MINUTE RETRY PLAN</h2>
+            <div class="sub">read-aloud clean text · passé composé vs imparfait bio model · video fact-check · 12-fact 1936–2008 timeline</div>
+          </div>
+          <div class="page-num">PAGE 13 / ${totalPages}</div>
+        </div>
+
+        <div class="two-col" style="margin-bottom:5px;">
+          <div class="panel">
+            <div class="panel-head bg-azure">1. Your Clean Version (Ideas Kept, Grammar Fixed)</div>
+            <div class="panel-body" style="font-size:7.5pt;line-height:1.33;">
+              <p style="margin:0 0 5px;">${escapeHtml(YSL_CLEAN_VERSION[0])}</p>
+              <p style="margin:0;">${escapeHtml(YSL_CLEAN_VERSION[1])}</p>
+            </div>
+          </div>
+          <div>
+            <div class="panel" style="margin-bottom:5px;">
+              <div class="panel-head bg-ocean">2. Biography Past-Tense Model (Passé Composé + Imparfait)</div>
+              <div class="panel-body" style="font-size:7.5pt;line-height:1.33;">
+                ${escapeHtml(YSL_PAST_BIO_MODEL)}<br/>
+                <strong style="color:#0D2E92;">Choices:</strong> est né, a remporté, l'a embauché, a travaillé = completed (passé composé); était = background (imparfait).
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head bg-saddle">3. Content Fact-Check Against the Video (1936–2008)</div>
+              <div class="panel-body" style="font-size:7.3pt;line-height:1.3;">
+                • <strong>Accurate:</strong> Born in Oran, Algeria (1936) in a <em>famille aisée</em>; won fashion contests; worked for Dior.<br/>
+                • <strong>Corrections:</strong> Left couture school after a few months; sent sketches to <em>Michel de Brunhoff</em> (Vogue) who introduced him to Dior (1955).<br/>
+                • <strong>Pierre Bergé &amp; milestones:</strong> Met 1958, partners in life &amp; work (<em>Il vivait en couple avec Pierre Bergé</em>). Trapèze 1958, fired 1960, YSL house 1961, Smoking 1966.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sec-head" style="margin:4px 0;">4. Your 5-Minute Second Try — 12 Timeline Facts &amp; Model Sentences (1936–2008)</h3>
+        <table class="glossary-table" style="font-size:7.4pt;margin-bottom:0;">
+          <thead>
+            <tr>
+              <th style="width:56px;text-align:center;">When</th>
+              <th style="width:36%;">Fact from Video</th>
+              <th>Natural French Model Sentence (Passé Composé)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${yslTimelineHtml}
+          </tbody>
+        </table>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>Use passé composé for what you did (j'ai regardé) and finished bio events; use imparfait for background states (était).</span>
+      </div>
+    </section>
+
+    <!-- PAGE 14: ENTRY #2 DEEP DIVE I -->
+    <section class="page">
+      <div class="page-body">
+        <div class="banner bg-ocean">
+          <div>
+            <h2>ENTRY #2 DEEP DIVE I · 7 PATTERNS, NO CONTINUOUS TENSE &amp; PAST TENSES</h2>
+            <div class="sub">why je suis regarder breaks · passé composé (avoir vs être + Vandertramp) · imparfait · 13 bracket fixes</div>
+          </div>
+          <div class="page-num">PAGE 14 / ${totalPages}</div>
+        </div>
+
+        <h3 class="sec-head" style="margin:4px 0;">Part A · The 7 Patterns Behind All Mistakes in Entry #2 (YSL)</h3>
+        <table class="glossary-table" style="font-size:7.3pt;margin-bottom:6px;">
+          <thead>
+            <tr>
+              <th style="width:22px;text-align:center;background:var(--deep-cobalt);">#</th>
+              <th style="width:115px;background:var(--deep-cobalt);">Pattern</th>
+              <th style="width:36%;background:var(--deep-cobalt);">I Wrote → Clean French</th>
+              <th style="background:var(--deep-cobalt);">One-Line Rule</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${yslPatternRowsHtml}
+          </tbody>
+        </table>
+
+        <div class="cornell-grid" style="margin-bottom:0;">
+          <div class="cue-col" style="font-size:7.3pt;padding:6px 7px;">
+            <h4>13 Bracket Fixes</h4>
+            ${YSL_BRACKET_FIXES.slice(0, 7).map((b) => `<div class="cue-item" style="margin-bottom:4px;"><strong>${escapeHtml(b.bracket)}</strong>${escapeHtml(b.french)}</div>`).join('')}
+          </div>
+          <div>
+            <div class="panel" style="margin-bottom:6px;">
+              <div class="panel-head bg-sun dark">Rule 1 · NO Continuous Tense (Never « je suis regarder »!)</div>
+              <div class="panel-body" style="font-size:7.4pt;line-height:1.32;">
+                <strong>Rule:</strong> <em>être</em> is NEVER followed by a bare infinitive. Drop English <em>am/is/are/was + -ing</em>!<br/>
+                • <strong>Now/Always:</strong> Présent → <em>Je regarde · Il traverse une période difficile.</em><br/>
+                • <strong>Mid-action right now:</strong> <em>être en train de + inf.</em> → <em>Je suis en train de regarder.</em><br/>
+                • <strong>While/By (same subj.):</strong> <em>en + -ant</em> → <em>en regardant</em>. (Different subj.: <em>pendant que</em>).
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel-head bg-azure">Rule 2 · Passé Composé (avoir vs être + Vandertramp) &amp; Imparfait</div>
+              <div class="panel-body" style="font-size:7.3pt;line-height:1.32;">
+                <strong>Passé Composé (finished):</strong> helper + participle (-é / -i / -u; irregular: <em>fait, eu, été, pris, appris, mis, vu, pu, voulu, su, venu, né, mort, dit</em>).<br/>
+                <strong>16 Être Verbs (Dr &amp; Mrs Vandertramp) + Reflexives:</strong> Devenir, Revenir, Monter, Rester, Sortir, Venir, Aller, Naître (<em>est né</em>), Descendre, Entrer, Rentrer, Tomber, Retourner, Arriver, Mourir (<em>est mort</em>), Partir, + <em>se tromper</em>. Être agrees with subject (<em>elle est née</em>).<br/>
+                <strong>Imparfait (background/was-ing):</strong> <em>nous</em> form minus -ons + <em>-ais/-ais/-ait/-ions/-iez/-aient</em> (only être = <em>ét- → était</em>).<br/>
+                <strong style="color:#0D2E92;">Remaining brackets:</strong> ${YSL_BRACKET_FIXES.slice(7).map((b) => `${escapeHtml(b.bracket)} → ${escapeHtml(b.french)}`).join(' · ')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>French has NO "am -ing" tense (use présent or en + -ant). Completed = passé composé; background/was-ing = imparfait.</span>
+      </div>
+    </section>
+
+    <!-- PAGE 15: ENTRY #2 DEEP DIVE II -->
+    <section class="page">
+      <div class="page-body">
+        <div class="banner bg-sun dark-text">
+          <div>
+            <h2>ENTRY #2 DEEP DIVE II · QUE vs SI, ELISION, SOUND-ALIKES &amp; PREPOSITIONS</h2>
+            <div class="sub">que ('that') vs si ('if/whether') · 3 'if' patterns · apostrophes · avait/avaient tests · place &amp; time map</div>
+          </div>
+          <div class="page-num">PAGE 15 / ${totalPages}</div>
+        </div>
+
+        <div class="two-col" style="margin-bottom:5px;">
+          <div class="panel">
+            <div class="panel-head bg-azure">Part A · QUE ('that') vs SI ('if/whether') + 3 'If' Patterns</div>
+            <div class="panel-body" style="font-size:7.3pt;line-height:1.3;">
+              • <strong>Que = "that"</strong> (mandatory after <em>penser/apprendre/savoir/dire</em>; repeat <em>que</em> after <em>et</em>: <em>…et qu'il a réussi</em>).<br/>
+              • <strong>Si = "if/whether"</strong> (<em>Je ne sais pas s'il est…</em>; <em>Je pense que si je travaille…</em>).<br/>
+              <table class="glossary-table" style="font-size:7pt;margin:4px 0;">
+                <thead><tr><th>Type</th><th>Si-Clause</th><th>Result Clause</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>Real</strong></td><td>si + présent</td><td>futur / présent (<em>je peux / pourrai</em>)</td></tr>
+                  <tr><td><strong>Imagined</strong></td><td>si + imparfait</td><td>conditionnel (<em>je voudrais / pourrais</em>)</td></tr>
+                  <tr><td><strong>Past</strong></td><td>si + plus-que-parf.</td><td>cond. passé (<em>j'aurais gagné</em>)</td></tr>
+                </tbody>
+              </table>
+              <strong style="color:#B91C1C;">Rule:</strong> NEVER put futur or conditionnel right after "if"-si!
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head bg-turq">Part B · Elision &amp; The 7 Sound-Alike Tests</div>
+            <div class="panel-body" style="font-size:7.2pt;line-height:1.28;">
+              <strong>Elision:</strong> <em>je, me, te, se, ne, le, la, de, que, ce, lorsque, puisque, jusque</em> drop vowel before a/e/i/o/u/y/silent h (<em>d'Yves, qu'il</em>). <em>Si</em> elides ONLY before <em>il/ils</em> (<em>s'il</em>, never <em>si elle/on</em>).
+              <table class="glossary-table" style="font-size:7pt;margin:4px 0 0;">
+                <thead><tr><th>Pair</th><th>Swap Test</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>a / à</strong></td><td>If <em>avait</em> fits → <strong>a</strong>; else → <strong>à</strong> (<em>à vivre</em>).</td></tr>
+                  <tr><td><strong>ont / on</strong></td><td>If <em>avaient</em> fits → <strong>ont</strong>; if <em>nous</em> → <strong>on</strong>.</td></tr>
+                  <tr><td><strong>est / et</strong></td><td>If <em>était</em> fits → <strong>est</strong>; else → <strong>et</strong>.</td></tr>
+                  <tr><td><strong>son / sont</strong></td><td>If <em>étaient</em> fits → <strong>sont</strong>; else → <strong>son</strong>.</td></tr>
+                  <tr><td><strong>ou / où</strong></td><td>If <em>ou bien</em> fits → <strong>ou</strong>; place/time → <strong>où</strong>.</td></tr>
+                  <tr><td><strong>ses/ces/c'est</strong></td><td><strong>ses</strong> (his pl.) · <strong>ces</strong> (these pl.) · <strong>c'est</strong> (it is).</td></tr>
+                  <tr><td><strong>ce / se</strong></td><td><strong>ce</strong> (+ m. noun: <em>ce pays</em>) · <strong>se</strong> (verb: <em>se tromper</em>).</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sec-head" style="margin:4px 0;">Part C · Place, Time &amp; Topic Preposition Map (Never use en + article!)</h3>
+        <div class="two-col" style="margin-bottom:0;">
+          <table class="glossary-table" style="font-size:7.2pt;">
+            <thead><tr><th>Place Idea</th><th>Prep + Rule</th><th>Examples</th></tr></thead>
+            <tbody>
+              <tr><td><strong>City</strong></td><td><strong>à</strong> + city</td><td>à Paris, à Oran, à Marrakech</td></tr>
+              <tr><td><strong>Fem./Vowel Country</strong></td><td><strong>en</strong> (no article!)</td><td>en France, en Algérie, en Italie</td></tr>
+              <tr><td><strong>Masc./Pl. Country</strong></td><td><strong>au</strong> (m.) / <strong>aux</strong> (pl.)</td><td>au Maroc, au Canada, aux États-Unis</td></tr>
+              <tr><td><strong>From City/Country</strong></td><td><strong>de/d'</strong> (f.), <strong>du</strong> (m.), <strong>des</strong></td><td>d'Algérie, de Paris, du Maroc</td></tr>
+              <tr><td><strong>Inside (w/ article)</strong></td><td><strong>dans</strong> + article</td><td>dans une famille, dans le monde, chez Dior</td></tr>
+            </tbody>
+          </table>
+
+          <table class="glossary-table" style="font-size:7.2pt;">
+            <thead><tr><th style="background:var(--saddle-brown);">Time / Topic</th><th style="background:var(--saddle-brown);">Word</th><th style="background:var(--saddle-brown);">Example</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Date / Year / Age</strong></td><td><strong>le · en · à</strong></td><td>le 1er août 1936 · en 1953 · à 17 ans</td></tr>
+              <tr><td><strong>Duration / Ongoing</strong></td><td><strong>pendant · depuis</strong></td><td>pendant deux ans · depuis 1954</td></tr>
+              <tr><td><strong>Until / Ago</strong></td><td><strong>jusqu'en · il y a</strong></td><td>jusqu'en 1962 · il y a 2 ans</td></tr>
+              <tr><td><strong>At that time / Later</strong></td><td><strong>à cette époque · dans</strong></td><td>À cette époque… · dans 2 ans (from now)</td></tr>
+              <tr><td><strong>"About"</strong></td><td><strong>parler de</strong> / noun + <strong>sur</strong></td><td>elle parle d'YSL · une vidéo sur lui</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>Que = that (mandatory, repeat after et); Si = if/whether (no futur/cond. after if-si). En takes NO article; cities take à.</span>
+      </div>
+    </section>
+
+    <!-- PAGE 16: ENTRY #2 DEEP DIVE III -->
+    <section class="page">
+      <div class="page-body">
+        <div class="banner bg-saddle">
+          <div>
+            <h2>ENTRY #2 DEEP DIVE III · ADJECTIVES, PRONOUNS, FALSE FRIENDS &amp; CHECKLIST</h2>
+            <div class="sub">BAGS order · lui ≠ son · c'est vs il est · qui/que/où/dont · negation · false friends · 5-sec pre-sentence check</div>
+          </div>
+          <div class="page-num">PAGE 16 / ${totalPages}</div>
+        </div>
+
+        <div class="two-col" style="margin-bottom:5px;">
+          <div class="panel">
+            <div class="panel-head bg-sun dark">1. Adjectives (BAGS), Ce/Cette &amp; C'est vs Il est</div>
+            <div class="panel-body" style="font-size:7.2pt;line-height:1.28;">
+              <ul>
+                <li><strong>Position:</strong> Most adjectives go AFTER noun (<em>famille riche, école prestigieuse</em>). Only <strong>BAGS</strong> go BEFORE: <strong>B</strong>eauty (<em>beau, joli</em>), <strong>A</strong>ge (<em>jeune, vieux, nouveau</em>), <strong>G</strong>oodness (<em>bon, mauvais</em>), <strong>S</strong>ize (<em>grand, petit, gros, long</em>). <em>Grande famille</em> = big/distinguished, NOT rich!</li>
+                <li><strong>This/These:</strong> <em>ce</em> (m. cons.) · <em>cet</em> (m. vowel: <em>cet homme</em>) · <em>cette</em> (f.: <em>cette vidéo</em>) · <em>ces</em> (pl.: <em>ces robes</em>).</li>
+                <li><strong>C'est vs Il est:</strong> <em>c'est</em> + article + noun (<em>c'est un génie</em>) or neutral (<em>c'est intéressant</em>). <em>il est</em> + bare adj./job/nat. (<em>il est génial, il est couturier</em>).</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head bg-cobalt">2. Pronouns (Lui ≠ Son), Relatives &amp; Negation</div>
+            <div class="panel-body" style="font-size:7.2pt;line-height:1.28;">
+              <ul>
+                <li><strong>Lui ≠ Son/Sa/Ses:</strong> <em>lui</em> = him/to him (after prep./<em>comme/que</em>: <em>comme lui</em>). Possessive agrees with thing owned: <em>sa jeunesse, ses dessins</em>.</li>
+                <li><strong>COD/COI before verb/inf.:</strong> <em>pour les montrer · il le cache · Dior l'a embauché</em>. Never double subject in writing (<em>YSL a fait</em>).</li>
+                <li><strong>Relatives:</strong> <em>qui</em> (subj.) · <em>que/qu'</em> (obj.) · <em>où</em> (place/time) · <em>dont</em> (of which/whose).</li>
+                <li><strong>Negation:</strong> <em>ne…pas / jamais / plus / rien / personne / que</em>. Indef. articles → <em>de</em> (<em>pas d'amis</em>). Prefer active over passive!</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col" style="margin-bottom:5px;">
+          <table class="glossary-table" style="font-size:7pt;">
+            <thead><tr><th style="background:var(--saddle-brown);">False Friend</th><th style="background:var(--saddle-brown);">Actually Means</th><th style="background:var(--saddle-brown);">Say English As</th></tr></thead>
+            <tbody>
+              <tr><td><strong>l'actualité / actuel</strong></td><td>the news / current</td><td>en fait · vraiment · réel</td></tr>
+              <tr><td><strong>un collège</strong></td><td>middle school (11–15)</td><td>une école · université</td></tr>
+              <tr><td><strong>sensible</strong></td><td>sensitive</td><td>raisonnable (sensible)</td></tr>
+              <tr><td><strong>assister à / attendre</strong></td><td>to attend / wait for</td><td>aider (assist) · assister à</td></tr>
+              <tr><td><strong>rester / demander</strong></td><td>to stay / ask</td><td>se reposer · exiger</td></tr>
+              <tr><td><strong>éventuellement / déception</strong></td><td>possibly / disappointment</td><td>finalement · tromperie</td></tr>
+            </tbody>
+          </table>
+
+          <div class="panel">
+            <div class="panel-head bg-mint dark">4. Smart Suffix Guesses &amp; Capitals</div>
+            <div class="panel-body" style="font-size:7.1pt;line-height:1.28;">
+              • <strong>-tion → -tion</strong> (f.) · <strong>-ty → -té</strong> (f.: <em>liberté</em>) · <strong>-ous → -eux/-euse</strong> (<em>talentueux</em>) · <strong>-ic → -ique</strong> · <strong>-ist → -iste</strong> · <strong>-ary → -aire</strong> · <strong>-ly → -ment</strong>.<br/>
+              • <strong>Verbs Eng. merges:</strong> <em>savoir</em> (fact/clause) vs <em>connaître</em> (noun); <em>parler de</em> vs <em>dire</em>; <em>gagner</em> vs <em>remporter</em> (prize).<br/>
+              • <strong>Capitals:</strong> Person nationality = CAP (<em>les Français</em>); adj., languages, months, days = lowercase (<em>le français, août</em>).
+            </div>
+          </div>
+        </div>
+
+        <div class="callout callout-pool" style="margin-bottom:0;font-size:7.6pt;">
+          <strong>5-Second Check Before Every Sentence:</strong>
+          <strong>1.</strong> Subject &amp; verb match? (<em>-e/-s/-x</em>) &nbsp;
+          <strong>2.</strong> Finished or background? (<em>passé composé vs imparfait</em>) &nbsp;
+          <strong>3.</strong> Noun gender &amp; agreement? &nbsp;
+          <strong>4.</strong> Small word? (<em>que/si · à/dans/en</em>) &nbsp;
+          <strong>5.</strong> Vowel next? Shorten (<em>j', qu', s', d', l'</em>)!
+        </div>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>Run the 5-Second Check before every sentence: Subject/verb match? Tense? Noun gender? Small word? Elision?</span>
+      </div>
+    </section>
+
+    ${customPagesHtml}
+
+    <!-- GLOSSARY I -->
+    <section class="page">
+      <div class="page-body">
+        <div class="banner bg-ocean">
+          <div>
+            <h2>PERSONAL GLOSSARY I: S1 MASCULINE NOUNS (LE / UN)</h2>
+            <div class="sub">Entry #1 masculine nouns (draft &amp; final) · Entry #2 YSL nouns on Page ${gPageStart + 4}</div>
+          </div>
+          <div class="page-num">PAGE ${gPageStart} / ${totalPages}</div>
+        </div>
+
+        <div class="callout callout-pool" style="font-size:8pt;margin-bottom:5px;">
+          <strong>Origin Key:</strong> <strong>[draft + final]</strong> = kept · <strong>[final]</strong> = clean upgrade · <strong>[draft]</strong> = needs swap · <strong>[video]</strong> = YSL transcript.
+        </div>
+
+        <h3 class="sec-head">Session 1 Masculine Nouns — le / un / mon / ce / du (16)</h3>
+        <table class="glossary-table">
+          <thead>
+            <tr>
+              <th style="width:26%;">Masculine Noun</th>
+              <th style="width:10%;text-align:center;">Gender</th>
+              <th style="width:33%;">What It May Mean</th>
+              <th style="width:31%;">Origin &amp; Usage Tip</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${glossaryMascRowsHtml}
+          </tbody>
+        </table>
+
+        <div class="callout callout-sun" style="margin-bottom:0;font-size:8pt;">
+          <strong>Masculine Trap Watch:</strong> <em>le cours</em> (m. = class/lesson) vs <em>la course</em> (f. = race/errands) · <em>le temps</em> (m. = time/tense/weather) vs <em>la fois</em> (f. = occasion, e.g. 4 fois).
+        </div>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>All languages (le français), -ment/-eau nouns, and uncountable le vocabulaire are masculine: use le / un / mon / du.</span>
+      </div>
+    </section>
+
+    <!-- GLOSSARY II -->
+    <section class="page">
+      <div class="page-body">
+        <div class="banner bg-saddle">
+          <div>
+            <h2>PERSONAL GLOSSARY II: S1 FEMININE NOUNS (LA / UNE)</h2>
+            <div class="sub">Entry #1 feminine nouns · -tion/-sion/-té patterns · Entry #2 YSL nouns on Page ${gPageStart + 4}</div>
+          </div>
+          <div class="page-num">PAGE ${gPageStart + 1} / ${totalPages}</div>
+        </div>
+
+        <h3 class="sec-head">Session 1 Feminine Nouns — la / une / ma / cette / de la (19)</h3>
+        <table class="glossary-table">
+          <thead>
+            <tr>
+              <th style="width:26%;background:var(--saddle-brown);">Feminine Noun</th>
+              <th style="width:10%;text-align:center;background:var(--saddle-brown);">Gender</th>
+              <th style="width:33%;background:var(--saddle-brown);">What It May Mean</th>
+              <th style="width:31%;background:var(--saddle-brown);">Origin &amp; Usage Tip</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${glossaryFemRowsHtml}
+          </tbody>
+        </table>
+
+        <div class="callout callout-mint" style="margin-bottom:0;font-size:8pt;">
+          <strong>Vowel-Start Trap (l'):</strong> <em>l'erreur</em>, <em>l'étude</em>, <em>l'étape</em>, <em>l'écoute</em>, <em>l'aisance</em> all use <em>l'</em> before a vowel, so test with <strong>une</strong>: <em>une erreur, une étude</em>!
+        </div>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>Memorize la/ma with -tion (production), -sion (compréhension), -té (capacité), plus la grammaire, la liste, une erreur, la faute.</span>
+      </div>
+    </section>
+
+    <!-- GLOSSARY III -->
+    <section class="page">
+      <div class="page-body">
+        <div class="banner bg-azure">
+          <div>
+            <h2>PERSONAL GLOSSARY III: S1 ACTION VERBS</h2>
+            <div class="sub">Entry #1 verbs · possible meanings · COD/COI &amp; conjugation · Entry #2 YSL verbs on Page ${gPageStart + 5}</div>
+          </div>
+          <div class="page-num">PAGE ${gPageStart + 2} / ${totalPages}</div>
+        </div>
+
+        <h3 class="sec-head">Session 1 Verbs (19)</h3>
+        <table class="glossary-table">
+          <thead>
+            <tr>
+              <th style="width:25%;background:var(--azure-wave);">Verb (Infinitive)</th>
+              <th style="width:10%;text-align:center;background:var(--azure-wave);">Type</th>
+              <th style="width:34%;background:var(--azure-wave);">What It May Mean</th>
+              <th style="width:31%;background:var(--azure-wave);">Origin &amp; Usage Tip</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${glossaryVerbRowsHtml}
+          </tbody>
+        </table>
+
+        <div class="callout callout-pool" style="margin-bottom:0;font-size:8pt;">
+          <strong>Double-Meaning Verbs to Watch:</strong> <em>comprendre</em> = understand OR include · <em>apprendre</em> = learn OR teach (à qqn) · <em>chercher</em> = look for (COD) OR try to (+ à + inf.) · <em>vouloir dire</em> = to mean.
+        </div>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>Pair every verb with its object rule: chercher/écouter take NO preposition (COD); se forcer à / réussir à take à + infinitive.</span>
+      </div>
+    </section>
+
+    <!-- GLOSSARY IV -->
+    <section class="page">
+      <div class="page-body">
+        <div class="banner bg-sun dark-text">
+          <div>
+            <h2>PERSONAL GLOSSARY IV: S1 ADJECTIVES (m./f.), PRONOUNS &amp; PHRASES</h2>
+            <div class="sub">gender agreement (écrit/écrite, oral/orale) · pronouns (ça, celui-ci) · adverbs &amp; connectors</div>
+          </div>
+          <div class="page-num">PAGE ${gPageStart + 3} / ${totalPages}</div>
+        </div>
+
+        <h3 class="sec-head">Session 1 Adjectives (m./f.), Pronouns, Adverbs &amp; Expressions (21)</h3>
+        <table class="glossary-table">
+          <thead>
+            <tr>
+              <th style="width:25%;background:var(--lagoon-turq);">Word / Form (m. · f.)</th>
+              <th style="width:11%;text-align:center;background:var(--lagoon-turq);">Gender / Type</th>
+              <th style="width:34%;background:var(--lagoon-turq);">What It May Mean</th>
+              <th style="width:30%;background:var(--lagoon-turq);">Origin &amp; Usage Tip</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${glossaryOtherRowsHtml}
+          </tbody>
+        </table>
+
+        <div class="callout callout-cookie" style="margin-bottom:0;font-size:8pt;">
+          <strong>Quick Gender Agreement Check:</strong> Masculine noun → <em>un texte écrit · un examen oral</em>. Feminine noun → <em>une production écrit<strong>e</strong> · une compréhension oral<strong>e</strong></em>. Neutral pronouns (<em>ça, quelque chose</em>) are always masculine!
+        </div>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>Adjectives match the noun's gender (m./f.); pronouns replace nouns (celui-ci for m. texte); adverbs (-ment, bien, mieux) stay invariable.</span>
+      </div>
+    </section>
+
+    <!-- GLOSSARY V: YSL NOUNS -->
+    <section class="page">
+      <div class="page-body">
+        <div class="banner bg-turq">
+          <div>
+            <h2>PERSONAL GLOSSARY V · ENTRY #2 (YSL) NOUNS (M. &amp; F.)</h2>
+            <div class="sub">masculine &amp; feminine nouns from Yves Saint Laurent summary + video · gender traps &amp; false friends</div>
+          </div>
+          <div class="page-num">PAGE ${gPageStart + 4} / ${totalPages}</div>
+        </div>
+
+        <h3 class="sec-head">Entry #2 (YSL &amp; Video) Nouns — Masculine &amp; Feminine (19)</h3>
+        <table class="glossary-table">
+          <thead>
+            <tr>
+              <th style="width:25%;background:var(--lagoon-turq);">YSL Noun (with Article)</th>
+              <th style="width:10%;text-align:center;background:var(--lagoon-turq);">Gender</th>
+              <th style="width:34%;background:var(--lagoon-turq);">What It May Mean</th>
+              <th style="width:31%;background:var(--lagoon-turq);">Origin &amp; Usage Tip</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${yslGlossaryNounsHtml}
+          </tbody>
+        </table>
+
+        <div class="callout callout-sun" style="margin-bottom:0;font-size:8pt;">
+          <strong>YSL Noun Traps:</strong> <em>le génie</em> (m. = genius noun) vs <em>génial</em> (adj.) · <em>un prix / un concours</em> stay invariant in plural · <em>un collège</em> = middle school, NOT university!
+        </div>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>Memorize la vidéo, la mode (fashion) vs le mode (way), le monde, sa jeunesse (fem.), une personne (always fem.), école ≠ collège.</span>
+      </div>
+    </section>
+
+    <!-- GLOSSARY VI: YSL VERBS & IDIOMS -->
+    <section class="page">
+      <div class="page-body">
+        <div class="banner bg-cobalt">
+          <div>
+            <h2>PERSONAL GLOSSARY VI · ENTRY #2 (YSL) VERBS, ADJ &amp; IDIOMS</h2>
+            <div class="sub">naître, remporter, embaucher, aspirer à, se tromper · aisé(e), licencié(e), prêt-à-porter, voir le jour, tirer sa révérence</div>
+          </div>
+          <div class="page-num">PAGE ${gPageStart + 5} / ${totalPages}</div>
+        </div>
+
+        <h3 class="sec-head">Entry #2 (YSL &amp; Video) Verbs, Adjectives &amp; Idioms (22)</h3>
+        <table class="glossary-table">
+          <thead>
+            <tr>
+              <th style="width:25%;background:var(--deep-cobalt);">Word / Expression</th>
+              <th style="width:11%;text-align:center;background:var(--deep-cobalt);">Type / m.·f.</th>
+              <th style="width:34%;background:var(--deep-cobalt);">What It May Mean</th>
+              <th style="width:30%;background:var(--deep-cobalt);">Origin &amp; Usage Tip</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${yslGlossaryOtherHtml}
+          </tbody>
+        </table>
+
+        <div class="callout callout-pool" style="margin-bottom:0;font-size:8pt;">
+          <strong>YSL Video Key Expressions:</strong> <em>une famille aisée</em> (well-off) · <em>être licencié</em> (fired) · <em>voir le jour</em> (be founded) · <em>prendre la relève</em> (take over) · <em>prêt-à-porter</em> (ready-to-wear) · <em>tirer sa révérence</em> (retire).
+        </div>
+      </div>
+      <div class="summary-band">
+        <strong class="tag">Summary</strong>
+        <span>Pair each YSL word with its pattern: aspirer à + inf., se tromper (reflexive), lui (stress pronoun ≠ his), même s'il + clause vs malgré + noun.</span>
       </div>
     </section>
   </div>

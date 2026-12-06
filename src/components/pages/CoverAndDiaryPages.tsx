@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   DIARY_SENTENCES,
   RECURRING_PATTERNS,
   REVIEW_SCHEDULE,
   WORKBOOK_META,
 } from '../../data/grammarData';
-import { DiarySentenceFix } from '../../types/grammar';
+import { DIARY_REPOSITORY_INDEX, YSL_SENTENCES } from '../../data/yslRepositoryData';
+import { CustomDiaryEntry, DiarySentenceFix } from '../../types/grammar';
 import { CalloutBox, PageFrame, SectionHeading } from '../SheetPrimitives';
 
 interface Page1Props {
@@ -33,10 +34,11 @@ export const Page1Dashboard: React.FC<Page1Props> = ({
     <PageFrame
       id="page-1"
       pageNumber={1}
+      totalPages={22}
       title="MON CARNET DE GRAMMAIRE"
       subtitle="made by fira, for fira"
       accent="ocean"
-      summaryText="Fix the 5 recurring patterns first, keep the 15-minute daily loop, and review on D+1, D+3, D+7, D+14, and D+30."
+      summaryText="Fix the recurring patterns from Entry #1 (p. 2–11) & Entry #2 YSL (p. 12–16), keep the 15-min daily loop, and review on D+1 to D+30."
     >
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <div className="p-2.5 rounded-md border-[1.5px] border-[#F1A805] bg-[#FFF8E6] text-xs">
@@ -59,7 +61,7 @@ export const Page1Dashboard: React.FC<Page1Props> = ({
         </div>
       </div>
 
-      <SectionHeading>My 5 Biggest Recurring Patterns — Fix These &amp; Most Errors Disappear</SectionHeading>
+      <SectionHeading>My 5 Core Recurring Patterns (Entry #1) — Plus Entry #2 YSL Archive (p. 12–16)</SectionHeading>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-xs sm:text-[8.6pt] bg-white/95">
           <thead>
@@ -210,57 +212,306 @@ export const Page1Dashboard: React.FC<Page1Props> = ({
 };
 
 interface Page2Props {
-  filteredSentences: DiarySentenceFix[];
+  filteredEntry1Sentences: DiarySentenceFix[];
+  filteredEntry2Sentences: DiarySentenceFix[];
   searchQuery: string;
+  customEntries: CustomDiaryEntry[];
+  onAddCustomEntry: (entry: Omit<CustomDiaryEntry, 'id' | 'entryNumber' | 'createdAt'>) => void;
+  onDeleteCustomEntry: (id: string) => void;
 }
 
-export const Page2DiaryComparison: React.FC<Page2Props> = ({ filteredSentences, searchQuery }) => {
-  const rowsToShow = filteredSentences.length > 0 ? filteredSentences : DIARY_SENTENCES;
+export const Page2DiaryComparison: React.FC<Page2Props> = ({
+  filteredEntry1Sentences,
+  filteredEntry2Sentences,
+  searchQuery,
+  customEntries,
+  onAddCustomEntry,
+  onDeleteCustomEntry,
+}) => {
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [dateLabel, setDateLabel] = useState('Mon, 7 Dec 2026');
+  const [sessionLabel, setSessionLabel] = useState(`Session ${3 + customEntries.length}`);
+  const [topicTitle, setTopicTitle] = useState('');
+  const [focusTag, setFocusTag] = useState('');
+  const [draftText, setDraftText] = useState('');
+  const [correctedText, setCorrectedText] = useState('');
+  const [explanationNotes, setExplanationNotes] = useState('');
+  const [formError, setFormError] = useState('');
+
+  const rowsToShow = filteredEntry1Sentences.length > 0 ? filteredEntry1Sentences : DIARY_SENTENCES;
+  const hasSearch = searchQuery.trim().length > 0;
+
+  const handleSaveEntry = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!topicTitle.trim() || !draftText.trim() || !correctedText.trim()) {
+      setFormError('Please fill in at least Topic Title, What I Wrote (Draft), and Corrected French.');
+      return;
+    }
+    onAddCustomEntry({
+      dateLabel: dateLabel.trim() || 'Sun, 6 Dec 2026',
+      sessionLabel: sessionLabel.trim() || `Session ${3 + customEntries.length}`,
+      topicTitle: topicTitle.trim(),
+      focusTag: focusTag.trim() || 'Grammar & fluency',
+      draftText: draftText.trim(),
+      correctedText: correctedText.trim(),
+      explanationNotes: explanationNotes.trim() || 'Self-corrected entry saved in repository.',
+    });
+    setTopicTitle('');
+    setFocusTag('');
+    setDraftText('');
+    setCorrectedText('');
+    setExplanationNotes('');
+    setFormError('');
+    setSessionLabel(`Session ${4 + customEntries.length}`);
+    setShowAddForm(false);
+  };
 
   return (
     <PageFrame
       id="page-2"
       pageNumber={2}
-      title="MY DIARY BREAKDOWN · ALL 11 SENTENCES"
-      subtitle="Sunday, 6 December 2026 · side-by-side comparison of what I wrote vs. clean natural French"
+      totalPages={22}
+      title="PRODUCTION ÉCRITE REPOSITORY · INDEX & ENTRY #1"
+      subtitle="Sunday, 6 December 2026 · Session 1 (My Study Goals) · all diary entries & explanations in one archive"
       accent="azure"
-      summaryText="Every error maps directly to one of the 5 recurring patterns. Read the clean diary block aloud daily to build natural rhythm."
+      summaryText="Use the Repository Index above to jump between Entry #1 (p. 2–11), Entry #2 YSL (p. 12–16), and your future diary entries."
     >
-      {searchQuery.trim() && filteredSentences.length === 0 && (
+      {/* Interactive Repository Archive Hub */}
+      <div className="no-print bg-[#EFF8FA] border-[1.5px] border-[#4ABBBD] rounded-md p-2.5 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="font-display text-xs sm:text-sm font-bold text-[#0D2E92]">
+              My Production Écrite Archive ({DIARY_REPOSITORY_INDEX.length + customEntries.length} Entries Saved)
+            </h3>
+            <p className="text-[11px] text-[#3A4D60]">
+              Quick lookup across all dated writing sessions, corrections, and grammar rules.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-expanded={showAddForm}
+            onClick={() => setShowAddForm((prev) => !prev)}
+            className="px-2.5 py-1 text-xs font-semibold rounded bg-[#0D2E92] text-white hover:bg-[#0684E5] transition-colors cursor-pointer whitespace-nowrap"
+          >
+            {showAddForm ? 'Close Form' : '+ Log New Diary Entry'}
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-xs bg-white">
+            <thead>
+              <tr className="bg-[#1E80A0] text-white font-display">
+                <th className="py-1 px-2 border border-white text-center w-12">Entry</th>
+                <th className="py-1 px-2 border border-white text-left w-36">Date / Session</th>
+                <th className="py-1 px-2 border border-white text-left">Topic &amp; Key Grammar Focus</th>
+                <th className="py-1 px-2 border border-white text-center w-24">Lookup</th>
+              </tr>
+            </thead>
+            <tbody>
+              {DIARY_REPOSITORY_INDEX.map((item) => (
+                <tr key={item.id} className="bg-white hover:bg-[#F7FCFD]">
+                  <td className="py-1 px-2 border border-[#D8E8EE] text-center font-mono-code font-bold text-[#0D2E92]">
+                    #{item.entryNumber}
+                  </td>
+                  <td className="py-1 px-2 border border-[#D8E8EE] tabular-nums">
+                    <div className="font-semibold text-[#162436]">{item.dateLabel}</div>
+                    <div className="text-[10.5px] text-[#4A5B6E]">{item.sessionLabel} · {item.sentenceCount} sent.</div>
+                  </td>
+                  <td className="py-1 px-2 border border-[#D8E8EE]">
+                    <div className="font-semibold text-[#0D2E92]">{item.topicTitle}</div>
+                    <div className="text-[11px] text-[#3A4D60]">{item.topFocus}</div>
+                  </td>
+                  <td className="py-1 px-2 border border-[#D8E8EE] text-center whitespace-nowrap">
+                    <a
+                      href={`#${item.targetPageId}`}
+                      className="inline-block px-2 py-0.5 rounded bg-[#EAF5F8] border border-[#1E80A0]/40 text-[#0D2E92] font-semibold text-[11px] hover:bg-[#B3D9E0]"
+                    >
+                      Open {item.pageRangeLabel}
+                    </a>
+                  </td>
+                </tr>
+              ))}
+              {customEntries.map((entry) => (
+                <tr key={entry.id} className="bg-[#FFFBF0]">
+                  <td className="py-1 px-2 border border-[#D8E8EE] text-center font-mono-code font-bold text-[#84572F]">
+                    #{entry.entryNumber}
+                  </td>
+                  <td className="py-1 px-2 border border-[#D8E8EE] tabular-nums">
+                    <div className="font-semibold text-[#162436]">{entry.dateLabel}</div>
+                    <div className="text-[10.5px] text-[#84572F]">{entry.sessionLabel} · Saved</div>
+                  </td>
+                  <td className="py-1 px-2 border border-[#D8E8EE]">
+                    <div className="font-semibold text-[#84572F]">{entry.topicTitle}</div>
+                    <div className="text-[11px] text-[#3A4D60]">{entry.focusTag}</div>
+                  </td>
+                  <td className="py-1 px-2 border border-[#D8E8EE] text-center whitespace-nowrap space-x-1">
+                    <a
+                      href={`#${entry.id}`}
+                      className="inline-block px-2 py-0.5 rounded bg-[#FFE4B9] text-[#84572F] font-semibold text-[11px] hover:bg-[#F2D6A1]"
+                    >
+                      View
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteCustomEntry(entry.id)}
+                      aria-label={`Delete Entry #${entry.entryNumber} (${entry.topicTitle})`}
+                      className="inline-block px-1.5 py-0.5 rounded text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FDECEB] cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {showAddForm && (
+          <form onSubmit={handleSaveEntry} className="bg-white border border-[#1E80A0] rounded-md p-2.5 space-y-2 text-xs">
+            <div className="font-display font-bold text-[#0D2E92]">
+              Save New Production Écrite Entry &amp; Explanations (Stored in Browser &amp; Printable)
+            </div>
+            {formError && (
+              <div className="px-2 py-1 rounded bg-[#FDECEB] border border-[#B91C1C]/40 text-[#B91C1C] font-medium">
+                {formError}
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <label className="block">
+                <span className="font-semibold text-[#3A4D60] block mb-0.5">Date</span>
+                <input
+                  type="text"
+                  value={dateLabel}
+                  onChange={(e) => setDateLabel(e.target.value)}
+                  className="w-full px-2 py-1 border border-[#92ADA4] rounded bg-white"
+                />
+              </label>
+              <label className="block">
+                <span className="font-semibold text-[#3A4D60] block mb-0.5">Session Label</span>
+                <input
+                  type="text"
+                  value={sessionLabel}
+                  onChange={(e) => setSessionLabel(e.target.value)}
+                  className="w-full px-2 py-1 border border-[#92ADA4] rounded bg-white"
+                />
+              </label>
+              <label className="block">
+                <span className="font-semibold text-[#3A4D60] block mb-0.5">Main Grammar Focus</span>
+                <input
+                  type="text"
+                  value={focusTag}
+                  onChange={(e) => setFocusTag(e.target.value)}
+                  placeholder="e.g. Passé composé, prepositions"
+                  className="w-full px-2 py-1 border border-[#92ADA4] rounded bg-white"
+                />
+              </label>
+            </div>
+            <label className="block">
+              <span className="font-semibold text-[#3A4D60] block mb-0.5">Topic Title *</span>
+              <input
+                type="text"
+                value={topicTitle}
+                onChange={(e) => setTopicTitle(e.target.value)}
+                placeholder="e.g. Ma routine du matin / Podcast sur Coco Chanel"
+                className="w-full px-2 py-1 border border-[#92ADA4] rounded bg-white"
+              />
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label className="block">
+                <span className="font-semibold text-[#B91C1C] block mb-0.5">What I Wrote (15-Min Draft) *</span>
+                <textarea
+                  rows={3}
+                  value={draftText}
+                  onChange={(e) => setDraftText(e.target.value)}
+                  placeholder="Paste your French draft with mistakes/brackets..."
+                  className="w-full px-2 py-1 border border-[#92ADA4] rounded bg-white"
+                />
+              </label>
+              <label className="block">
+                <span className="font-semibold text-[#0F6A4B] block mb-0.5">Clean Corrected French *</span>
+                <textarea
+                  rows={3}
+                  value={correctedText}
+                  onChange={(e) => setCorrectedText(e.target.value)}
+                  placeholder="Paste clean natural French version..."
+                  className="w-full px-2 py-1 border border-[#92ADA4] rounded bg-white"
+                />
+              </label>
+            </div>
+            <label className="block">
+              <span className="font-semibold text-[#0D2E92] block mb-0.5">Why / Explanations &amp; Tips to Remember</span>
+              <textarea
+                rows={2}
+                value={explanationNotes}
+                onChange={(e) => setExplanationNotes(e.target.value)}
+                placeholder="Write key fixes, mistakes caught, or new vocabulary..."
+                className="w-full px-2 py-1 border border-[#92ADA4] rounded bg-white"
+              />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAddForm(false)}
+                className="px-3 py-1 rounded border border-[#92ADA4] text-[#3A4D60] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-3 py-1 rounded bg-[#1E80A0] text-white font-semibold hover:bg-[#0D2E92] cursor-pointer"
+              >
+                Save to Repository
+              </button>
+            </div>
+          </form>
+        )}
+
+        {hasSearch && (
+          <div className="text-[11px] font-medium text-[#0D2E92] bg-white px-2.5 py-1 rounded border border-[#B3D9E0]">
+            Archive search &ldquo;{searchQuery}&rdquo;: {filteredEntry1Sentences.length}/{DIARY_SENTENCES.length} in Entry #1 (below) ·{' '}
+            <a href="#page-12" className="underline font-bold">
+              {filteredEntry2Sentences.length}/{YSL_SENTENCES.length} in Entry #2 YSL (Page 12) →
+            </a>
+          </div>
+        )}
+      </div>
+
+      {hasSearch && filteredEntry1Sentences.length === 0 && (
         <CalloutBox accent="peach">
-          No diary sentences matched &ldquo;{searchQuery}&rdquo; — showing all 11 sentences below.
+          No sentences matched &ldquo;{searchQuery}&rdquo; in Entry #1 — showing all 11 sentences below. (Check Page 12 for Entry #2 matches!)
         </CalloutBox>
       )}
 
+      <SectionHeading>Entry #1 · Sun, 6 Dec · Session 1: My Study Goals (All 11 Sentences)</SectionHeading>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-xs sm:text-[8.1pt] bg-white/95">
+        <table className="w-full border-collapse text-xs sm:text-[7.8pt] bg-white/95">
           <thead>
             <tr className="bg-[#0684E5] text-white font-display">
-              <th className="p-1.5 border border-white text-center w-7">#</th>
-              <th className="p-1.5 border border-white text-left w-[44%]">What I Wrote (Original Mistake)</th>
-              <th className="p-1.5 border border-white text-left">Clean Natural French &amp; Key Fixes</th>
-              <th className="p-1.5 border border-white text-center w-16">Ref</th>
+              <th className="p-1 border border-white text-center w-6">#</th>
+              <th className="p-1 border border-white text-left w-[44%]">What I Wrote (Original Mistake)</th>
+              <th className="p-1 border border-white text-left">Clean Natural French &amp; Key Fixes</th>
+              <th className="p-1 border border-white text-center w-14">Ref</th>
             </tr>
           </thead>
           <tbody>
             {rowsToShow.map((s, idx) => (
               <tr key={s.num} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#EFF8FA]'}>
-                <td className="p-1.5 border border-[#D8E8EE] text-center font-display font-bold text-[#0D2E92] align-top">
+                <td className="p-1 border border-[#D8E8EE] text-center font-display font-bold text-[#0D2E92] align-top">
                   {s.num}
                 </td>
-                <td className="p-1.5 border border-[#D8E8EE] align-top">
+                <td className="p-1 border border-[#D8E8EE] align-top">
                   <div className="text-[#B91C1C] font-medium">✗ {s.original}</div>
-                  <div className="text-[#4A5B6E] italic text-[7.7pt] mt-0.5">Meaning: {s.meaning}</div>
+                  <div className="text-[#4A5B6E] italic text-[7.4pt] mt-0.5">Meaning: {s.meaning}</div>
                 </td>
-                <td className="p-1.5 border border-[#D8E8EE] align-top">
+                <td className="p-1 border border-[#D8E8EE] align-top">
                   <div className="text-[#0F6A4B] font-semibold">✓ {s.corrected}</div>
-                  <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[7.6pt] text-[#162436] mt-0.5">
+                  <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[7.3pt] text-[#162436] mt-0.5">
                     {s.keyFixes.map((fix) => (
                       <span key={fix}>• {fix}</span>
                     ))}
                   </div>
                 </td>
-                <td className="p-1.5 border border-[#D8E8EE] text-center font-mono-code font-bold text-[#1E80A0] align-middle whitespace-nowrap">
+                <td className="p-1 border border-[#D8E8EE] text-center font-mono-code font-bold text-[#1E80A0] align-middle whitespace-nowrap">
                   {s.pageRef}
                 </td>
               </tr>
@@ -270,17 +521,17 @@ export const Page2DiaryComparison: React.FC<Page2Props> = ({ filteredSentences, 
       </div>
 
       <CalloutBox accent="pool">
-        <strong className="font-display text-[#0D2E92] block mb-1">
-          Clean Version to Read Aloud for Fluency (DELF Practice)
+        <strong className="font-display text-[#0D2E92] block mb-0.5">
+          Entry #1 Clean Version to Read Aloud (DELF Practice)
         </strong>
-        <p className="mb-1">
+        <p className="mb-0.5 text-[7.9pt] leading-snug">
           Bonjour ! Je me lance le défi d&apos;écrire pendant cinq minutes pour développer ma production écrite et orale. Cette semaine, je vais améliorer ma capacité à parler et à écrire en français, car mon objectif est de valider mon diplôme avec un niveau B2. Ensuite, je vais me forcer à écrire et à parler beaucoup avec les mots que je comprends déjà.
         </p>
-        <p className="mb-1">
-          Aujourd&apos;hui, j&apos;ai deux séances d&apos;étude pour améliorer mon français. Dans un premier temps, j&apos;écris un texte comme celui-ci pour connaître mes points faibles à l&apos;écrit. Je sais que ma production écrite est très mauvaise, mais je veux m&apos;améliorer progressivement. Dans un deuxième temps, je cherche les règles de grammaire pour corriger mes erreurs ; bien sûr, il y a beaucoup de fautes. Pour continuer, je veux aussi écrire quatre fois pendant cinq minutes et chercher la bonne règle de grammaire. Avec ça, j&apos;apprends du vocabulaire, je révise la grammaire et j&apos;améliore ma compréhension orale et écrite en écoutant et en lisant.
+        <p className="mb-0.5 text-[7.9pt] leading-snug">
+          Aujourd&apos;hui, j&apos;ai deux séances d&apos;étude pour améliorer mon français. Dans un premier temps, j&apos;écris un texte comme celui-ci pour connaître mes points faibles à l&apos;écrit. Je sais que ma production écrite est très mauvaise, mais je veux m&apos;améliorer progressivement. Dans un deuxième temps, je cherche les règles de grammaire pour corriger mes erreurs ; bien sûr, il y a beaucoup de fautes. Pour continuer, je veux aussi écrire quatre fois pendant cinq minutes et chercher la bonne règle de grammaire. Avec ça, j&apos;apprends du vocabulaire, je révise la grammaire et j&apos;améliore ma compréhension orale et écrite en écoutant et en lisant. Voilà, c&apos;est tout pour ma liste d&apos;objectifs d&apos;aujourd&apos;hui. J&apos;espère réussir à obtenir le DELF B1 ou à parler couramment en un mois. Coucou !
         </p>
-        <p>
-          Voilà, c&apos;est tout pour ma liste d&apos;objectifs d&apos;aujourd&apos;hui. J&apos;espère réussir à obtenir le DELF B1 ou à parler couramment en un mois. Coucou !
+        <p className="text-[7.4pt] text-[#0D2E92] font-semibold">
+          Word genders &amp; meanings for all sessions: Personal Glossary on Pages 17–22. Entry #2 (YSL) starts on Page 12.
         </p>
       </CalloutBox>
     </PageFrame>

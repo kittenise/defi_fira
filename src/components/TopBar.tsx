@@ -20,16 +20,16 @@ export const TopBar: React.FC<TopBarProps> = ({ onPrint }) => {
             Dashboard
           </a>
           <a href="#page-2" className="hover:text-[#0D2E92] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-            My Diary
+            Repository
           </a>
-          <a href="#page-4" className="hover:text-[#0D2E92] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-            Verbs &amp; Objects
-          </a>
-          <a href="#page-8" className="hover:text-[#0D2E92] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-            Next Level
+          <a href="#page-12" className="hover:text-[#0D2E92] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
+            YSL Entry #2
           </a>
           <a href="#page-10" className="hover:text-[#0D2E92] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
-            Practice Drills
+            Drills
+          </a>
+          <a href="#page-17" className="hover:text-[#0D2E92] hover:underline underline-offset-4 transition-colors whitespace-nowrap shrink-0">
+            Glossary
           </a>
         </nav>
 

@@ -36,7 +36,7 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
             <span aria-hidden="true">·</span>
             <span className="whitespace-nowrap">DELF B1 → B2</span>
             <span aria-hidden="true">·</span>
-            <span className="whitespace-nowrap">11 A4 Pages</span>
+            <span className="whitespace-nowrap">22+ A4 Pages</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono-code font-semibold text-[#1E80A0] whitespace-nowrap">
               Review: {reviewCompleted}/{reviewTotal}
@@ -49,9 +49,9 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
                 type="search"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
-                placeholder="Search diary fixes (e.g. chercher)..."
-                aria-label="Search diary sentences"
-                className="w-full sm:w-60 px-3 py-1.5 text-xs sm:text-sm bg-white border border-[#92ADA4] rounded-md text-[#162436] placeholder:text-[#68808E] focus:outline-none focus:border-[#0684E5]"
+                placeholder="Search diary archive (e.g. chercher, vidéo)..."
+                aria-label="Search diary repository"
+                className="w-full sm:w-64 px-3 py-1.5 text-xs sm:text-sm bg-white border border-[#92ADA4] rounded-md text-[#162436] placeholder:text-[#68808E] focus:outline-none focus:border-[#0684E5]"
               />
               {hasQuery && (
                 <button
@@ -69,7 +69,7 @@ export const WorkspaceToolbar: React.FC<WorkspaceToolbarProps> = ({
                 href="#page-2"
                 className="text-xs font-semibold text-[#0684E5] hover:underline whitespace-nowrap shrink-0"
               >
-                {matchedCount}/{totalDiaryCount} in Diary →
+                {matchedCount}/{totalDiaryCount} in Repo →
               </a>
             )}
 

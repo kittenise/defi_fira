@@ -16,6 +16,22 @@ import {
   Page2DiaryComparison,
 } from './components/pages/CoverAndDiaryPages';
 import {
+  CustomDiaryEntriesSection,
+  Page12YslBreakdown,
+  Page13YslCleanAndFacts,
+  Page14YslTensesAndPreps,
+  Page15YslQueSiAndSounds,
+  Page16YslAdjectivesPronounsTraps,
+} from './components/pages/DiaryRepositoryPages';
+import {
+  Page17GlossaryMascNouns,
+  Page18GlossaryFemNouns,
+  Page19GlossaryVerbs,
+  Page20GlossaryModifiers,
+  Page21YslGlossaryNouns,
+  Page22YslGlossaryVerbsIdioms,
+} from './components/pages/GlossaryPages';
+import {
   Page6Prepositions,
   Page7NounDeNoun,
   Page8AdvancedPart1,
@@ -25,18 +41,33 @@ import {
   Page11DailyWorksheet,
   Page9GerondifAndUpgrades,
 } from './components/pages/PracticeAndDailyPages';
+import {
+  GLOSSARY_NOUNS,
+  GLOSSARY_OTHER,
+  YSL_GLOSSARY_NOUNS,
+  YSL_GLOSSARY_OTHER,
+} from './data/glossaryData';
 import { DIARY_SENTENCES, REVIEW_SCHEDULE } from './data/grammarData';
-import { DrillItem } from './types/grammar';
+import { YSL_SENTENCES } from './data/yslRepositoryData';
+import {
+  CustomDiaryEntry,
+  DrillItem,
+  GlossaryCategory,
+  GlossarySessionFilter,
+} from './types/grammar';
 import {
   buildStandaloneHtml,
   calculateReviewCompletion,
   filterDiarySentences,
+  filterGlossaryEntries,
+  filterRepositoryCustomEntries,
 } from './utils/workbookLogic';
 
 const STORAGE_KEYS = {
   reviewChecked: 'carnet_grammaire_review_checked_v1',
   reviewNotes: 'carnet_grammaire_review_notes_v1',
   drillAnswers: 'carnet_grammaire_drill_answers_v1',
+  customEntries: 'carnet_grammaire_custom_entries_v1',
 };
 
 function readStorageObject<T extends Record<string, unknown>>(key: string, fallback: T): T {
@@ -46,6 +77,20 @@ function readStorageObject<T extends Record<string, unknown>>(key: string, fallb
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
       return parsed as T;
+    }
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function readStorageArray<T>(key: string, fallback: T[]): T[] {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return parsed as T[];
     }
     return fallback;
   } catch {
@@ -63,8 +108,14 @@ export default function App() {
   const [drillAnswers, setDrillAnswers] = useState<Record<string, string>>(() =>
     readStorageObject<Record<string, string>>(STORAGE_KEYS.drillAnswers, {}),
   );
+  const [customEntries, setCustomEntries] = useState<CustomDiaryEntry[]>(() =>
+    readStorageArray<CustomDiaryEntry>(STORAGE_KEYS.customEntries, []),
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [glossaryQuery, setGlossaryQuery] = useState('');
+  const [glossaryCategory, setGlossaryCategory] = useState<GlossaryCategory>('all');
+  const [glossarySession, setGlossarySession] = useState<GlossarySessionFilter>('all');
   const [drillCategory, setDrillCategory] = useState<'all' | DrillItem['category']>('all');
   const [showAllAnswers, setShowAllAnswers] = useState(false);
   const [checkedDrills, setCheckedDrills] = useState(false);
@@ -93,9 +144,47 @@ export default function App() {
     }
   }, [drillAnswers]);
 
-  const filteredSentences = useMemo(
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.customEntries, JSON.stringify(customEntries));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [customEntries]);
+
+  const filteredEntry1Sentences = useMemo(
     () => filterDiarySentences(DIARY_SENTENCES, searchQuery),
     [searchQuery],
+  );
+
+  const filteredEntry2Sentences = useMemo(
+    () => filterDiarySentences(YSL_SENTENCES, searchQuery),
+    [searchQuery],
+  );
+
+  const filteredCustomEntries = useMemo(
+    () => filterRepositoryCustomEntries(customEntries, searchQuery),
+    [customEntries, searchQuery],
+  );
+
+  const filteredGlossaryNouns = useMemo(
+    () => filterGlossaryEntries(GLOSSARY_NOUNS, glossaryCategory, glossaryQuery, glossarySession),
+    [glossaryCategory, glossaryQuery, glossarySession],
+  );
+
+  const filteredGlossaryOther = useMemo(
+    () => filterGlossaryEntries(GLOSSARY_OTHER, glossaryCategory, glossaryQuery, glossarySession),
+    [glossaryCategory, glossaryQuery, glossarySession],
+  );
+
+  const filteredYslNouns = useMemo(
+    () => filterGlossaryEntries(YSL_GLOSSARY_NOUNS, glossaryCategory, glossaryQuery, glossarySession),
+    [glossaryCategory, glossaryQuery, glossarySession],
+  );
+
+  const filteredYslOther = useMemo(
+    () => filterGlossaryEntries(YSL_GLOSSARY_OTHER, glossaryCategory, glossaryQuery, glossarySession),
+    [glossaryCategory, glossaryQuery, glossarySession],
   );
 
   const reviewStats = useMemo(
@@ -133,8 +222,29 @@ export default function App() {
     setShowAllAnswers(false);
   };
 
+  const handleAddCustomEntry = (
+    entry: Omit<CustomDiaryEntry, 'id' | 'entryNumber' | 'createdAt'>,
+  ) => {
+    setCustomEntries((prev) => {
+      const nextEntryNumber = prev.reduce((max, item) => Math.max(max, item.entryNumber), 2) + 1;
+      return [
+        ...prev,
+        {
+          ...entry,
+          id: `custom-entry-${Date.now()}`,
+          entryNumber: nextEntryNumber,
+          createdAt: new Date().toISOString(),
+        },
+      ];
+    });
+  };
+
+  const handleDeleteCustomEntry = (id: string) => {
+    setCustomEntries((prev) => prev.filter((item) => item.id !== id));
+  };
+
   const handleDownloadHtml = () => {
-    const htmlContent = buildStandaloneHtml();
+    const htmlContent = buildStandaloneHtml(customEntries);
     const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -146,6 +256,19 @@ export default function App() {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
+  const glossarySharedProps = {
+    glossaryQuery,
+    glossaryCategory,
+    glossarySession,
+    onGlossaryQueryChange: setGlossaryQuery,
+    onGlossaryCategoryChange: setGlossaryCategory,
+    onGlossarySessionChange: setGlossarySession,
+    filteredNouns: filteredGlossaryNouns,
+    filteredOther: filteredGlossaryOther,
+    filteredYslNouns,
+    filteredYslOther,
+  };
+
   return (
     <div className="min-h-screen bg-[#EBF4F6] text-[#162436]">
       <TopBar onPrint={() => window.print()} />
@@ -155,8 +278,8 @@ export default function App() {
         reviewTotal={reviewStats.total}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        matchedCount={filteredSentences.length}
-        totalDiaryCount={DIARY_SENTENCES.length}
+        matchedCount={filteredEntry1Sentences.length + filteredEntry2Sentences.length}
+        totalDiaryCount={DIARY_SENTENCES.length + YSL_SENTENCES.length}
         onDownloadHtml={handleDownloadHtml}
       />
 
@@ -168,8 +291,12 @@ export default function App() {
           onChangeReviewNote={handleChangeReviewNote}
         />
         <Page2DiaryComparison
-          filteredSentences={filteredSentences}
+          filteredEntry1Sentences={filteredEntry1Sentences}
+          filteredEntry2Sentences={filteredEntry2Sentences}
           searchQuery={searchQuery}
+          customEntries={customEntries}
+          onAddCustomEntry={handleAddCustomEntry}
+          onDeleteCustomEntry={handleDeleteCustomEntry}
         />
         <Page3SentenceSkeleton />
         <Page4Verbs />
@@ -190,6 +317,24 @@ export default function App() {
           onResetDrills={handleResetDrills}
         />
         <Page11DailyWorksheet />
+        <Page12YslBreakdown
+          filteredYslSentences={filteredEntry2Sentences}
+          searchQuery={searchQuery}
+        />
+        <Page13YslCleanAndFacts />
+        <Page14YslTensesAndPreps />
+        <Page15YslQueSiAndSounds />
+        <Page16YslAdjectivesPronounsTraps />
+        <CustomDiaryEntriesSection
+          customEntries={filteredCustomEntries}
+          onDeleteCustomEntry={handleDeleteCustomEntry}
+        />
+        <Page17GlossaryMascNouns {...glossarySharedProps} />
+        <Page18GlossaryFemNouns {...glossarySharedProps} />
+        <Page19GlossaryVerbs {...glossarySharedProps} />
+        <Page20GlossaryModifiers {...glossarySharedProps} />
+        <Page21YslGlossaryNouns {...glossarySharedProps} />
+        <Page22YslGlossaryVerbsIdioms {...glossarySharedProps} />
       </main>
     </div>
   );

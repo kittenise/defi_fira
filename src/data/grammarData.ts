@@ -18,7 +18,7 @@ export const WORKBOOK_META = {
 
 export const WORKBOOK_PAGES: PageMeta[] = [
   { id: 'page-1', number: 1, shortTitle: 'Error Dashboard & Plan', sectionTag: 'Start', accent: 'ocean' },
-  { id: 'page-2', number: 2, shortTitle: 'My 11 Diary Sentences', sectionTag: 'My Diary', accent: 'azure' },
+  { id: 'page-2', number: 2, shortTitle: 'Repository Index & Entry #1', sectionTag: 'Repo #1', accent: 'azure' },
   { id: 'page-3', number: 3, shortTitle: 'Sentence Skeleton', sectionTag: 'Structure', accent: 'sun' },
   { id: 'page-4', number: 4, shortTitle: 'Verbs & Conjugation', sectionTag: 'Verbs', accent: 'turquoise' },
   { id: 'page-5', number: 5, shortTitle: 'COD vs COI & Traps', sectionTag: 'Objects', accent: 'cobalt' },
@@ -28,6 +28,17 @@ export const WORKBOOK_PAGES: PageMeta[] = [
   { id: 'page-9', number: 9, shortTitle: 'Gérondif, qui/que & Upgrades', sectionTag: 'Fluency', accent: 'saddle' },
   { id: 'page-10', number: 10, shortTitle: 'Practice Drills & Answer Key', sectionTag: 'Practice', accent: 'azure' },
   { id: 'page-11', number: 11, shortTitle: 'Daily 15-Minute Worksheet', sectionTag: 'Print Loop', accent: 'turquoise' },
+  { id: 'page-12', number: 12, shortTitle: 'Entry #2 · YSL 11 Sentences', sectionTag: 'Repo #2', accent: 'cobalt' },
+  { id: 'page-13', number: 13, shortTitle: 'Entry #2 · Clean Bio & Facts', sectionTag: 'YSL Facts', accent: 'turquoise' },
+  { id: 'page-14', number: 14, shortTitle: 'Entry #2 · 7 Patterns & Tenses', sectionTag: 'YSL Tenses', accent: 'ocean' },
+  { id: 'page-15', number: 15, shortTitle: 'Entry #2 · Que/Si & Sounds', sectionTag: 'Que / Si', accent: 'sun' },
+  { id: 'page-16', number: 16, shortTitle: 'Entry #2 · Adj, Pronouns & Traps', sectionTag: 'Traps', accent: 'saddle' },
+  { id: 'page-17', number: 17, shortTitle: 'Glossary I · S1 Masc. Nouns', sectionTag: 'Gloss m.', accent: 'ocean' },
+  { id: 'page-18', number: 18, shortTitle: 'Glossary II · S1 Fem. Nouns', sectionTag: 'Gloss f.', accent: 'saddle' },
+  { id: 'page-19', number: 19, shortTitle: 'Glossary III · S1 Verbs', sectionTag: 'Gloss v.', accent: 'azure' },
+  { id: 'page-20', number: 20, shortTitle: 'Glossary IV · S1 Adj & Phrases', sectionTag: 'Gloss+', accent: 'sun' },
+  { id: 'page-21', number: 21, shortTitle: 'Glossary V · YSL Nouns (m./f.)', sectionTag: 'YSL Nouns', accent: 'turquoise' },
+  { id: 'page-22', number: 22, shortTitle: 'Glossary VI · YSL Verbs & Idioms', sectionTag: 'YSL Words', accent: 'cobalt' },
 ];
 
 export const RECURRING_PATTERNS: RecurringPattern[] = [
