@@ -1,0 +1,6 @@
+{
+  "name": "Mon Carnet de Grammaire",
+  "description": "A printable, beach-and-summer-themed French grammar sheet built from your diary mistakes, featuring Cornell layouts, spaced review tracking, drills, and standalone HTML export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

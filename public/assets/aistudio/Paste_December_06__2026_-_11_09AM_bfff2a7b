@@ -1,0 +1,331 @@
+from lib import *
+
+
+def page1():
+    s = []
+    s.append(band('MON CARNET DE GRAMMAIRE', 'French writing fix-it sheet  \u00b7  built from my own diary mistakes  \u00b7  keep it, print it, review it', OCEAN))
+    s.append(sp(5))
+    info, _, _ = two_col(
+        box([P('<b>Written</b><br/>Sunday, 6 December 2026', cell)], T_SUN, SUN, width=(W - 8 * mm) / 3, pad=5),
+        Table([[box([P('<b>Goal</b><br/>DELF B1 first, then B2<br/>(writing + speaking)', cell)], T_TURQ, TURQ, width=(W - 8 * mm) / 3, pad=5), '',
+                box([P('<b>Daily habit</b><br/>10 min write + 5 min fix', cell)], T_PINK, PINK, width=(W - 8 * mm) / 3, pad=5)]],
+              colWidths=[(W - 8 * mm) / 3, 4 * mm, (W - 8 * mm) / 3]),
+        wl=(W - 8 * mm) / 3, gap=4 * mm)
+    s.append(info)
+    s.append(h('My 5 biggest patterns \u2014 fix these and most errors disappear', OCEAN))
+    rows = [
+        ['1', '<b>Verbs not conjugated</b>', "%s<br/>%s" % (W_("j'écrir · je chercher · j'apprend"), R_("j'écris · je cherche · j'apprends")),
+         'After <b>je</b>: <b>-e</b> for -er verbs, <b>-s</b> for écrire / apprendre / comprendre.', 'p. 4'],
+        ['2', '<b>Noun gender</b>', "%s<br/>%s" % (W_('mon production · le grammaire · ma français'), R_('ma production · la grammaire · mon français')),
+         'Learn every noun <b>with</b> le / la. Colour-code: blue = masculine, pink = feminine.', 'p. 6'],
+        ['3', '<b>Word-for-word English</b>', "%s<br/>%s" % (W_('target · course session · make my French better'), R_("objectif · séance d'étude · améliorer mon français")),
+         'Ask: <i>how would a French person say the IDEA?</i> Don\'t translate word by word.', 'p. 10'],
+        ['4', '<b>Wrong prepositions</b>', "%s<br/>%s" % (W_('pour cinq minutes · je cherche pour · dans cette semaine'), R_('pendant cinq minutes · je cherche · cette semaine')),
+         'Duration = <b>pendant</b>. chercher / attendre / écouter / regarder take <b>no</b> preposition.', 'p. 3, 5'],
+        ['5', '<b>English in brackets</b>', "%s<br/>%s" % (W_('(push) · (weakness) · (many things)'), R_('me forcer · point faible · beaucoup de fautes')),
+         'Stuck? Explain the word in <b>simple French</b>. That is exactly the DELF oral skill.', 'p. 10'],
+    ]
+    t = tbl(rows, [8 * mm, 33 * mm, 66 * mm, 63 * mm, 14 * mm], head=['#', 'Pattern', 'I wrote → say', 'Fix in one line', 'Page'],
+            head_color=NAVY, center_cols=(0, 4))
+    colors_ = [CORAL, ORANGE, SUN, TURQ, PINK]
+    tints = [T_CORAL, T_ORANGE, T_SUN, T_TURQ, T_PINK]
+    st = []
+    for i in range(5):
+        st.append(('BACKGROUND', (0, i + 1), (0, i + 1), colors_[i]))
+        st.append(('BACKGROUND', (1, i + 1), (-1, i + 1), tints[i]))
+    t.setStyle(TableStyle(st + [('LINEBELOW', (0, 0), (-1, -1), 1.2, WHITE)]))
+    s.append(t)
+    s.append(sp(6))
+    s.append(h('How to use this sheet: the 15-minute loop', OCEAN))
+    steps = [
+        ('1  WRITE', '10 min', 'French only, no dictionary. Stuck on a word? Describe it in simple French and keep going.', SKY, T_SKY),
+        ('2  MARK', '2 min', 'Underline every verb and check its <b>je</b> ending. Circle each object: COD or COI?', ORANGE, T_ORANGE),
+        ('3  FIX', '3 min', 'Rewrite each wrong sentence on the <b>Daily page (p. 14)</b>. Write the rule in your own words.', CORAL, T_CORAL),
+        ('4  REVIEW', 'dates below', 'Re-read this sheet on the review dates. Notes only help if you <b>review</b> them.', TURQ, T_TURQ),
+    ]
+    cw = (W - 3 * 3 * mm) / 4
+    cells = []
+    for a, b, c, col, tint in steps:
+        head = Table([[P('<b>%s</b>' % a, ParagraphStyle('x', parent=th, fontSize=9.5)), P(b, ParagraphStyle('y', parent=th, fontName='Fira', fontSize=8, alignment=2))]],
+                     colWidths=[cw * 0.55, cw * 0.45])
+        head.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), col), ('LEFTPADDING', (0, 0), (-1, -1), 5), ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+                                  ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4)]))
+        inner = Table([[head], [P(c, cell)]], colWidths=[cw])
+        inner.setStyle(TableStyle([('BACKGROUND', (0, 1), (0, 1), tint), ('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+                                   ('LEFTPADDING', (0, 1), (0, 1), 5), ('RIGHTPADDING', (0, 1), (0, 1), 5),
+                                   ('TOPPADDING', (0, 1), (0, 1), 4), ('BOTTOMPADDING', (0, 1), (0, 1), 6),
+                                   ('TOPPADDING', (0, 0), (0, 0), 0), ('BOTTOMPADDING', (0, 0), (0, 0), 0)]))
+        cells.append(inner)
+    row = Table([[cells[0], '', cells[1], '', cells[2], '', cells[3]]], colWidths=[cw, 3 * mm, cw, 3 * mm, cw, 3 * mm, cw])
+    row.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP'), ('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+                             ('TOPPADDING', (0, 0), (-1, -1), 0), ('BOTTOMPADDING', (0, 0), (-1, -1), 0)]))
+    s.append(row)
+    s.append(sp(6))
+    s.append(h('Review tracker (spaced review: tick each box when done)', OCEAN))
+    rev = [
+        ['<b>D+1</b>', 'Mon 7 Dec 2026', '\u2610', '', ''],
+        ['<b>D+3</b>', 'Wed 9 Dec 2026', '\u2610', '', ''],
+        ['<b>D+7</b>', 'Sun 13 Dec 2026', '\u2610', '', ''],
+        ['<b>D+14</b>', 'Sun 20 Dec 2026', '\u2610', '', ''],
+        ['<b>D+30</b>', 'Tue 5 Jan 2027', '\u2610', '', ''],
+    ]
+    rt = tbl(rev, [18 * mm, 38 * mm, 14 * mm, 56 * mm, 58 * mm], head=['Review', 'Date', 'Done', 'Page I struggled with', 'One thing I now remember'],
+             head_color=OCEAN, tint=T_OCEAN, center_cols=(2,), pad=5)
+    s.append(rt)
+    s.append(sp(6))
+    why = [
+        P('<b>Why the sheet is laid out like this</b>', cell),
+        P('\u2022 <b>Cornell-style layout</b> (cue → notes → summary at the bottom) helped EFL learners\' grammar scores in a controlled study (Davoudi et al., 2015).', small),
+        P('\u2022 <b>Reviewing</b> notes produced larger learning gains than not reviewing (Jin &amp; Webb, 2024: g = 0.55 vs 0.33).', small),
+        P('\u2022 <b>Finding out why you made a mistake</b> is one of the most-used grammar strategies in learners (Aisyah et al., 2024), and just keeping notes without reviewing them did not raise results (Ganap &amp; Kondo, 2025).', small),
+    ]
+    s.append(box(why, SAND, SUN))
+    return s
+
+
+def page2():
+    s = []
+    s.append(band('1 \u00b7 BUILD EVERY SENTENCE THE SAME WAY', 'sentence skeleton  \u00b7  word order  \u00b7  linking words', ORANGE))
+    s.append(sp(5))
+    s.append(box([P('<b>Formula:</b>  [TIME,]  +  SUBJECT  +  <b>CONJUGATED</b> VERB  +  OBJECT  +  extra info (how long / why / how)', big)], T_ORANGE, ORANGE))
+    s.append(sp(5))
+    cw = [26 * mm, 20 * mm, 30 * mm, 30 * mm, W - 106 * mm]
+    labels = ['TIME', 'SUBJECT', 'VERB', 'OBJECT', 'EXTRA INFO']
+    cols = [SKY, SUN, CORAL, TURQ, PINK]
+    tints = [T_SKY, T_SUN, T_CORAL, T_TURQ, T_PINK]
+    ex = ["Aujourd'hui,", "j'", 'écris', 'un texte', 'pendant cinq minutes pour progresser.']
+    t = Table([[P('<b>%s</b>' % l, ParagraphStyle('l', parent=th, alignment=1, textColor=NAVY if l == 'SUBJECT' else WHITE)) for l in labels],
+               [P('<b>%s</b>' % e, ParagraphStyle('e', parent=body, fontSize=10, alignment=1)) for e in ex]], colWidths=cw)
+    st = [('LEFTPADDING', (0, 0), (-1, -1), 3), ('RIGHTPADDING', (0, 0), (-1, -1), 3), ('TOPPADDING', (0, 0), (-1, -1), 5), ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+          ('VALIGN', (0, 0), (-1, -1), 'MIDDLE')]
+    for i in range(5):
+        st += [('BACKGROUND', (i, 0), (i, 0), cols[i]), ('BACKGROUND', (i, 1), (i, 1), tints[i]), ('LINEAFTER', (i, 0), (i, -1), 1.5, WHITE)]
+    t.setStyle(TableStyle(st))
+    s.append(t)
+    s.append(sp(6))
+    s.append(h('Each piece answers one question', ORANGE))
+    rows = [
+        ['<b>Time</b>', 'Quand ?', "Aujourd'hui, · Cette semaine, · Demain, · Ce soir, · Tous les jours,"],
+        ['<b>Subject</b>', 'Qui ?', 'je · tu · il / elle · nous · vous · ils / elles'],
+        ['<b>Verb</b>', 'Quelle action ?', "j'écris · je cherche · je vais améliorer  (<b>always conjugated!</b>)"],
+        ['<b>COD</b>', 'quoi ? / qui ?', "un texte · les règles · ma sœur  (no preposition)"],
+        ['<b>COI</b>', 'à qui ? de quoi ?', "à mon examen · à mon professeur · de mon projet"],
+        ['<b>Duration</b>', 'Combien de temps ?', 'pendant cinq minutes · depuis quatre ans'],
+        ['<b>Purpose</b>', 'Pourquoi ?', 'pour progresser · pour corriger mes erreurs  (<b>pour + infinitive</b>)'],
+        ['<b>Manner</b>', 'Comment ?', 'avec attention · progressivement · en lisant'],
+    ]
+    s.append(tbl(rows, [24 * mm, 36 * mm, W - 60 * mm], head=['Piece', 'Question', 'Examples'], head_color=ORANGE, tint=T_ORANGE))
+    s.append(sp(6))
+    left = [h('Rules I must remember', ORANGE)] + [P(x, cell) for x in [
+        "\u2022 <b>Time first, then a comma</b>, with <b>no preposition</b>: <i>Cette semaine, je…</i>",
+        "\u2022 <b>Two verbs in a row</b>: the first is conjugated, the second stays an <b>infinitive</b>: <i>je veux écrire</i>.",
+        "\u2022 <b>Car / parce que</b> can't stand alone. Attach them to the previous sentence with a comma.",
+        "\u2022 <b>Elision</b>: je → <b>j'</b> before a vowel or silent h: <i>j'ai, j'écris, j'espère</i>.",
+        "\u2022 <b>Spaces</b> before <b>! ? : ;</b> in French typing.",
+        "\u2022 Language names have <b>no capital</b> and take <i>le</i>: <i>le français, mon français</i>.",
+    ]]
+    right = [h('Linking words (use them in every diary)', ORANGE)] + [tbl([
+        ['Order', "d'abord · ensuite · puis · enfin<br/>dans un premier temps / dans un deuxième temps"],
+        ['Reason', 'car · parce que · comme'],
+        ['Contrast', 'mais · pourtant · cependant'],
+        ['Result', 'donc · alors · c\'est pourquoi'],
+        ['Add', 'aussi · de plus · en plus'],
+    ], [17 * mm, 0], tint=T_ORANGE, first_bold=True)]
+    # fix widths for right table after we know it
+    tw, lw, rw = two_col(left, right, wl=88 * mm)
+    right[1] = tbl([
+        ['Order', "d'abord · ensuite · puis · enfin<br/>dans un premier temps / deuxième temps"],
+        ['Reason', 'car · parce que · comme'],
+        ['Contrast', 'mais · pourtant · cependant'],
+        ['Result', "donc · alors · c'est pourquoi"],
+        ['Add', 'aussi · de plus'],
+    ], [16 * mm, rw - 16 * mm], tint=T_ORANGE, first_bold=True)
+    tw, lw, rw = two_col(left, right, wl=88 * mm)
+    s.append(tw)
+    s.append(sp(6))
+    s.append(h('My mistakes → fixed', ORANGE))
+    s.append(tbl([
+        [W_('Je me challenge moi pour écrire…'), R_("Je me lance le défi d'écrire…"), 'one reflexive pronoun, no <i>moi</i>'],
+        [W_('Dans cette semaine, j\'apprend…'), R_('Cette semaine, j\'apprends…'), 'time expression: no preposition'],
+        [W_('Parce que j\'ai un target.'), R_('…car mon objectif est de…'), 'car / parce que join to a previous clause'],
+    ], [62 * mm, 62 * mm, W - 124 * mm], head=['I wrote', 'Correct', 'Why'], head_color=CORAL))
+    s.append(sp(6))
+    s.append(box([P('<b>Fill-in template (copy it ten times):</b>', cell),
+                  P("<i>Aujourd'hui, je ______ (verbe) ______ (objet) pendant ______ pour ______ (infinitif).</i>", ParagraphStyle('t', parent=big, fontName='Fira-I'))], T_SUN, SUN))
+    s.append(sp(6))
+    s.append(summary('Time + comma → subject → conjugated verb → object → duration / purpose. Check the verb first.', ORANGE, T_ORANGE))
+    return s
+
+
+def page3():
+    s = []
+    s.append(band('2 \u00b7 COD vs COI: DOES THE VERB NEED A PREPOSITION?', 'direct object  \u00b7  indirect object  \u00b7  English traps', CORAL))
+    s.append(sp(5))
+    s.append(box([P('<b>COD</b> = verb + object (nothing between).  <b>COI</b> = verb + <b>à / de</b> + object.  Learn each verb <b>with</b> its preposition, or without one.', big)], T_CORAL, CORAL))
+    s.append(sp(6))
+    gw = (W - 4 * mm) / 2
+    cod = [Table([[P('<b>COD  \u00b7  direct object</b>', th)]], colWidths=[gw]),
+           P('Ask: verb + <b>quoi ? / qui ?</b><br/>No preposition between verb and object.', cell),
+           sp(2),
+           P("J'écris <u>un texte</u>.<br/>Je cherche <u>les règles</u>.<br/>Je regarde <u>ma sœur</u>.", cell),
+           sp(2),
+           P('Pronouns: <b>le · la · l\' · les</b><br/><i>Je les cherche.</i>', cell)]
+    cod[0].setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), CORAL), ('LEFTPADDING', (0, 0), (-1, -1), 6), ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4)]))
+    coi = [Table([[P('<b>COI  \u00b7  indirect object</b>', th)]], colWidths=[gw]),
+           P('Ask: verb + <b>à qui ? à quoi ? de quoi ?</b><br/>A preposition (<b>à</b> / <b>de</b>) links verb and object.', cell),
+           sp(2),
+           P("Je pense <u>à mon examen</u>.<br/>Je parle <u>à mon professeur</u>.<br/>Il parle <u>de son voyage</u>.", cell),
+           sp(2),
+           P('Pronouns: <b>lui / leur</b> (à + person) · <b>y</b> (à + thing) · <b>en</b> (de + thing)<br/><i>Je lui parle · J\'y pense · J\'en parle.</i>', cell)]
+    coi[0].setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), SKY), ('LEFTPADDING', (0, 0), (-1, -1), 6), ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4)]))
+    a = box(cod, T_CORAL, width=gw, pad=0)
+    b = box(coi, T_SKY, width=gw, pad=0)
+    for bx in (a, b):
+        bx.setStyle(TableStyle([('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (-1, -1), 0), ('TOPPADDING', (0, 0), (-1, -1), 0), ('BOTTOMPADDING', (0, 0), (-1, -1), 6)]))
+    a.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), T_CORAL), ('LEFTPADDING', (0, 0), (-1, -1), 0), ('BOTTOMPADDING', (0, 0), (-1, -1), 6)]))
+    b.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), T_SKY), ('LEFTPADDING', (0, 0), (-1, -1), 0), ('BOTTOMPADDING', (0, 0), (-1, -1), 6)]))
+    two, _, _ = two_col(a, b)
+    s.append(two)
+    s.append(sp(6))
+    s.append(h('English trap verbs: the preposition is already inside the French verb', CORAL))
+    rows = [
+        ['<b>chercher</b> = look for', "Je cherche <u>mes clés</u>.", '<b>répondre à</b> = answer', "Elle répond <u>à la question</u>."],
+        ['<b>attendre</b> = wait for', "J'attends <u>le bus</u>.", '<b>penser à</b> = think about', "Je pense <u>à mon examen</u>."],
+        ['<b>écouter</b> = listen to', "J'écoute <u>la radio</u>.", '<b>téléphoner à</b> = call', "Je téléphone <u>à ma mère</u>."],
+        ['<b>regarder</b> = look at', "Je regarde <u>le film</u>.", '<b>parler à / de</b> = talk to / about', "Je parle <u>de mon projet</u>."],
+        ['<b>demander</b> = ask for', "Je demande <u>un conseil</u>.", '<b>avoir besoin de</b> = need', "J'ai besoin <u>de temps</u>."],
+    ]
+    t = tbl(rows, [37 * mm, 53 * mm, 41 * mm, W - 131 * mm], head=['COD verbs (no preposition)', 'Example', 'COI verbs (à / de needed)', 'Example'], head_color=NAVY, tint=T_SUN)
+    t.setStyle(TableStyle([('BACKGROUND', (0, 0), (1, 0), CORAL), ('BACKGROUND', (2, 0), (3, 0), SKY), ('LINEAFTER', (1, 0), (1, -1), 1.5, NAVY)]))
+    s.append(t)
+    s.append(sp(6))
+    s.append(box([P('<b>Both in one sentence:</b>  Je donne <b>un livre</b> <font color="%s">(COD)</font> <b>à Marie</b> <font color="%s">(COI)</font>.   J\'écris <b>une lettre</b> <b>à mon ami</b>.   Je demande <b>un conseil</b> <b>à mon prof</b>.' % (RED_HEX, '#1F6FA8'), cell)], T_SUN, SUN))
+    s.append(sp(6))
+    s.append(h('Three quick tests when I am not sure', CORAL))
+    s.append(tbl([
+        ['<b>1  Preposition test</b>', 'Is there à / de between the verb and the object? Yes → COI.  No → COD.'],
+        ['<b>2  Deletion test</b>', "Can I delete it and keep the meaning? <i>J'écris un texte <u>pendant cinq minutes</u>.</i> → yes, it is extra info (duration), <b>not</b> an object."],
+        ['<b>3  Pronoun test</b>', '<i>le / la / les</i> → COD.   <i>lui / leur / y / en</i> → COI.'],
+    ], [38 * mm, W - 38 * mm], tint=T_CORAL))
+    s.append(sp(6))
+    tw, _, _ = two_col(
+        [h('Traps', CORAL), P("\u2022 <b>du / de la / des</b> can be an <b>article</b>, not the preposition: <i>j'apprends <u>du vocabulaire</u></i> = COD.<br/>\u2022 <b>chercher à</b> + verb = <i>try to</i>. <b>chercher</b> + noun = <i>look for</i>.<br/>\u2022 <b>attendre</b> (wait for) ≠ <b>s'attendre à</b> (expect).", cell)],
+        [h('My mistakes → fixed', CORAL), P("%s<br/>%s<br/>%s" % (
+            X("je cherche <b>pour</b> les règles") + ' → ' + OK("je cherche les règles"),
+            X("j'attends <b>pour</b> le bus") + ' → ' + OK("j'attends le bus"),
+            X("j'écoute <b>à</b> la musique") + ' → ' + OK("j'écoute la musique")), cell)])
+    s.append(tw)
+    s.append(sp(6))
+    s.append(summary('No preposition = COD (chercher, attendre, écouter, regarder, demander). à / de = COI (penser à, répondre à, parler de, avoir besoin de).', CORAL, T_CORAL))
+    return s
+
+
+def page4():
+    s = []
+    s.append(band('3 \u00b7 VERBS: CONJUGATE AFTER EVERY SUBJECT', 'present tense  \u00b7  the je-form  \u00b7  two verbs in a row  \u00b7  near future', SKY))
+    s.append(sp(5))
+    s.append(box([P('<b>Never leave a verb in the infinitive after a subject.</b>  <i>je écrir</i> ✗ → <i>j\'écris</i> ✓.   After <b>je</b>: <b>-e</b> for -er verbs · <b>-s</b> for most others · <b>-x</b> for vouloir / pouvoir.', big)], T_SKY, SKY))
+    s.append(sp(5))
+    rows = [
+        ['être (be)', 'suis', 'es', 'est', 'sommes', 'êtes', 'sont'],
+        ['avoir (have)', 'ai', 'as', 'a', 'avons', 'avez', 'ont'],
+        ['aller (go)', 'vais', 'vas', 'va', 'allons', 'allez', 'vont'],
+        ['faire (do, make)', 'fais', 'fais', 'fait', 'faisons', 'faites', 'font'],
+        ['vouloir (want)', 'veux', 'veux', 'veut', 'voulons', 'voulez', 'veulent'],
+        ['pouvoir (can)', 'peux', 'peux', 'peut', 'pouvons', 'pouvez', 'peuvent'],
+        ['savoir (know)', 'sais', 'sais', 'sait', 'savons', 'savez', 'savent'],
+        ['écrire (write)', 'écris', 'écris', 'écrit', 'écrivons', 'écrivez', 'écrivent'],
+        ['lire (read)', 'lis', 'lis', 'lit', 'lisons', 'lisez', 'lisent'],
+        ['dire (say)', 'dis', 'dis', 'dit', 'disons', 'dites', 'disent'],
+        ['apprendre / comprendre', 'apprends', 'apprends', 'apprend', 'apprenons', 'apprenez', 'apprennent'],
+        ['connaître (be familiar)', 'connais', 'connais', 'connaît', 'connaissons', 'connaissez', 'connaissent'],
+        ['<b>-er verbs</b> chercher, parler, réviser, améliorer', '<b>-e</b> cherche', '<b>-es</b> cherches', '<b>-e</b> cherche', '<b>-ons</b> cherchons', '<b>-ez</b> cherchez', '<b>-ent</b> cherchent'],
+        ['espérer (hope)', 'espère', 'espères', 'espère', 'espérons', 'espérez', 'espèrent'],
+        ['corriger (correct)', 'corrige', 'corriges', 'corrige', 'corrigeons', 'corrigez', 'corrigent'],
+    ]
+    rows = [[('<b>%s</b>' % r[0]) if i < 12 and i != 12 else r[0]] + r[1:] for i, r in enumerate(rows)]
+    wv = 44 * mm
+    ow = (W - wv) / 6
+    t = tbl(rows, [wv] + [ow] * 6, head=['Verb', 'je', 'tu', 'il / elle', 'nous', 'vous', 'ils / elles'], head_color=SKY, tint=T_SKY, pad=2.6)
+    t.setStyle(TableStyle([('BACKGROUND', (1, 1), (1, -1), T_SUN), ('BACKGROUND', (1, 0), (1, 0), ORANGE)]))
+    s.append(t)
+    s.append(sp(6))
+    tw, lw, rw = two_col(
+        [h('Two verbs in a row', SKY), P("1st verb <b>conjugated</b> + 2nd verb <b>infinitive</b>.<br/>\u2022 <i>Je veux <b>écrire</b>.</i><br/>\u2022 <i>Je peux <b>comprendre</b>.</i><br/>\u2022 <i>Je dois <b>réviser</b>.</i><br/>\u2022 <i>J'espère <b>réussir</b>.</i><br/>\u2022 <i>J'aime <b>lire</b>.</i>", cell)],
+        [h('Near future: aller + infinitive', SKY), P("Conjugate <b>aller</b>, keep the other verb as is.<br/>\u2022 <i>Je <b>vais</b> améliorer ma capacité.</i><br/>\u2022 <i>Tu <b>vas</b> écrire.</i><br/>\u2022 <i>Nous <b>allons</b> parler.</i><br/>\u2022 <i>Je <b>vais</b> me forcer à écrire.</i>", cell)])
+    s.append(tw)
+    s.append(sp(6))
+    s.append(h('Watch these small things', SKY))
+    s.append(tbl([
+        ["<b>Elision</b>", "je → j' before a vowel: j'écris, j'apprends, j'espère, j'ai, j'améliore."],
+        ["<b>Accent shift</b>", "espérer: <i>j'espère</i> but <i>nous espérons</i>.  -ger / -cer verbs keep their sound: <i>nous corrigeons, nous commençons</i>."],
+        ["<b>Dire ≠ parler</b>", "<i>dire</i> = say something (<i>je dis bonjour</i>).  <i>parler</i> = speak (<i>je parle français</i>). <b>\"direr\" does not exist.</b>"],
+        ["<b>If I think in Indonesian</b>", "The verb never changes (<i>saya menulis, dia menulis</i>). In French the <b>ending carries the subject</b>: <i>j'écris, il écrit</i>."],
+    ], [38 * mm, W - 38 * mm], tint=T_SKY))
+    s.append(sp(6))
+    s.append(h('My mistakes → fixed', SKY))
+    s.append(tbl([
+        [W_("j'écrir quelque chose"), R_("j'écris quelque chose"), W_('je chercher'), R_('je cherche')],
+        [W_("j'apprend · je comprend"), R_("j'apprends · je comprends"), W_('je veux écrite'), R_('je veux écrire')],
+    ], [47 * mm, 47 * mm, 45 * mm, W - 139 * mm], head=['I wrote', 'Correct', 'I wrote', 'Correct'], head_color=CORAL))
+    s.append(sp(6))
+    s.append(summary("<b>-e</b> (-er verbs) or <b>-s</b> (écrire, apprendre, comprendre), and after a conjugated verb the next one is an infinitive.", SKY, T_SKY))
+    return s
+
+
+def page5():
+    s = []
+    s.append(band('4 \u00b7 PREPOSITIONS: WITH VERBS AND WITH TIME', 'verb + (à / de) + infinitive  \u00b7  pendant, pour, en, dans, depuis, il y a', SUN, text_dark=True))
+    s.append(sp(5))
+    s.append(box([P('<b>The preposition belongs to the verb, so learn it as a chunk.</b>  Write verbs as: <i>se forcer <b>à</b> + inf.</i>  ·  <i>essayer <b>de</b> + inf.</i>  ·  <i>vouloir + inf.</i>', big)], T_SUN, SUN))
+    s.append(sp(5))
+    gw = (W - 8 * mm) / 3
+    def col(title, color, tint, body_txt):
+        head = Table([[P('<b>%s</b>' % title, th)]], colWidths=[gw])
+        head.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), color), ('LEFTPADDING', (0, 0), (-1, -1), 6), ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4)]))
+        inner = Table([[head], [P(body_txt, cell)]], colWidths=[gw])
+        inner.setStyle(TableStyle([('BACKGROUND', (0, 1), (0, 1), tint), ('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (-1, -1), 0), ('TOPPADDING', (0, 0), (-1, -1), 0),
+                                   ('LEFTPADDING', (0, 1), (0, 1), 6), ('RIGHTPADDING', (0, 1), (0, 1), 4), ('TOPPADDING', (0, 1), (0, 1), 4), ('BOTTOMPADDING', (0, 1), (0, 1), 6)]))
+        return inner
+    c1 = col('verb + infinitive (nothing)', TURQ, T_TURQ,
+             "<b>vouloir</b> · <b>pouvoir</b> · <b>devoir</b> · <b>aller</b> · <b>savoir</b> · <b>espérer</b> · <b>aimer</b> · <b>préférer</b><br/><br/><i>Je veux écrire.</i><br/><i>J'espère réussir.</i><br/><i>Je vais parler.</i>")
+    c2 = col('verb + à + infinitive', ORANGE, T_ORANGE,
+             "<b>se forcer à</b> · <b>réussir à</b> · <b>commencer à</b> · <b>apprendre à</b> · <b>se mettre à</b> · <b>continuer à</b> · <b>chercher à</b> (try to)<br/><br/><i>Je me force à écrire.</i><br/><i>Je réussis à comprendre.</i>")
+    c3 = col('verb + de + infinitive', PINK, T_PINK,
+             "<b>essayer de</b> · <b>décider de</b> · <b>arrêter de</b> · <b>finir de</b> · <b>oublier de</b> · <b>avoir envie de</b> · <b>avoir besoin de</b><br/><br/><i>J'essaie de parler.</i><br/><i>J'arrête de traduire.</i>")
+    row = Table([[c1, '', c2, '', c3]], colWidths=[gw, 4 * mm, gw, 4 * mm, gw])
+    row.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'TOP'), ('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (-1, -1), 0), ('TOPPADDING', (0, 0), (-1, -1), 0), ('BOTTOMPADDING', (0, 0), (-1, -1), 0)]))
+    s.append(row)
+    s.append(sp(5))
+    s.append(tbl([
+        ['<b>noun + de / à + infinitive</b>', "un défi <b>d'</b>écrire · mon objectif est <b>de</b> valider · une capacité <b>à</b> parler · une envie <b>de</b> voyager"],
+        ['<b>pour + infinitive</b> = in order to', "<i>pour développer ma production · pour corriger mes erreurs · pour connaître mes points faibles</i>"],
+        ['<b>sans / avant de</b> + infinitive', "<i>sans traduire · avant d'écrire</i>   (after another preposition French uses the <b>infinitive</b>, not <i>-ing</i>)"],
+    ], [52 * mm, W - 52 * mm], tint=T_SUN))
+    s.append(sp(6))
+    s.append(h('Time and duration: pick the right word', ORANGE))
+    s.append(tbl([
+        ['<b>pendant</b>', 'how long it lasts', "J'écris <b>pendant</b> cinq minutes."],
+        ['<b>pour</b>', 'purpose, or a planned stay', 'Je pars <b>pour</b> deux semaines.   Je lis <b>pour</b> apprendre.'],
+        ['<b>en</b>', 'time needed to finish', 'Je finis <b>en</b> cinq minutes.   Je veux progresser <b>en</b> un mois.'],
+        ['<b>dans</b>', 'how far in the future', 'Je commence <b>dans</b> cinq minutes.   (<i>d\'ici un mois</i> = by one month from now)'],
+        ['<b>depuis</b>', 'started in the past, still true', "J'apprends le français <b>depuis</b> quatre ans."],
+        ['<b>il y a</b>', 'ago', "J'ai commencé <b>il y a</b> quatre ans."],
+    ], [24 * mm, 46 * mm, W - 70 * mm], head=['Word', 'Meaning', 'Example'], head_color=ORANGE, tint=T_ORANGE))
+    s.append(sp(5))
+    tw, lw, rw = two_col(
+        [h('No preposition for these', ORANGE), P("<b>cette semaine · ce matin · ce soir · aujourd'hui · demain · tous les jours · chaque jour · une fois par semaine · quatre fois</b><br/>English says <i>in this week</i>. French says <b>cette semaine</b>.", cell)],
+        [h('4 sessions of 5 minutes', ORANGE), P("%s<br/>%s<br/>%s" % (
+            X('quatre fois <b>en</b> cinq minutes') + ' (= in 5 min total)',
+            OK('quatre fois <b>cinq minutes</b>'),
+            OK('<b>quatre séances</b> de cinq minutes')), cell)])
+    s.append(tw)
+    s.append(sp(5))
+    s.append(h('My mistakes → fixed', ORANGE))
+    s.append(tbl([
+        [W_('pour écrire pour cinq minutes'), R_("pour écrire pendant cinq minutes"), W_('capacité pour écrire'), R_('capacité à écrire')],
+        [W_('en mois'), R_('en un mois'), W_("j'espère (i manage) a achieve"), R_('j\'espère réussir à obtenir')],
+    ], [47 * mm, 47 * mm, 45 * mm, W - 139 * mm], head=['I wrote', 'Correct', 'I wrote', 'Correct'], head_color=CORAL))
+    s.append(sp(5))
+    s.append(summary('Duration → <b>pendant</b>. Purpose → <b>pour + infinitive</b>. Learn: se forcer <b>à</b>, réussir <b>à</b>, essayer <b>de</b>, une capacité <b>à</b>.', SUN, T_SUN))
+    return s
